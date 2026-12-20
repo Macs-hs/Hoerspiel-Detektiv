@@ -248,7 +248,16 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 .gbody::before{content:"";position:absolute;left:0;right:0;top:-60px;bottom:0;z-index:-1;pointer-events:none;background:rgba(20,12,56,.42);backdrop-filter:blur(10px) saturate(1.1);-webkit-backdrop-filter:blur(10px) saturate(1.1);-webkit-mask-image:linear-gradient(transparent,#000 110px);mask-image:linear-gradient(transparent,#000 110px)}
 .gbody .pill,.gbody .opt,.gbody .sk,.gbody #hintBtns .btn{background:rgba(30,18,86,.62)}
 #game .gtop{position:absolute;top:12px;left:14px;right:14px;z-index:2}
-.gtop{display:flex;justify-content:space-between;align-items:center;gap:6px 8px;flex-wrap:wrap}
+.gtop{display:flex;justify-content:space-between;align-items:center;gap:6px 8px;flex-wrap:nowrap}
+.gtop>.row{flex-wrap:nowrap;min-width:0}
+@media(max-width:480px){
+  .gtop .row{gap:4px!important}
+  .gtop .pill{height:34px!important;padding:0 8px!important;font-size:12px!important;gap:4px!important}
+  .gtop .pill img.ii{width:16px;height:16px}
+  .gtop .lvc{width:34px;height:34px}.gtop .lvc img{width:22px;height:22px}
+  #game .gtop #quitBtn{width:34px!important;height:34px!important}
+  #game .gtop #quitBtn img{width:22px;height:22px}
+}
 .gtop .dots{flex-basis:100%;max-width:none}
 .gtop .pill{height:38px;padding:0 12px;font-size:13px;gap:5px}
 .gtop .dots{display:none}
@@ -965,6 +974,8 @@ $('#clearBtn').addEventListener('click',async()=>{
 const DRIVE=Object.assign({excl:[],clientId:'174190956111-b48ap82cmnvfglrev8h60r8qoh5h5kc6.apps.googleusercontent.com',folder:'1PR1ml-xb--BdJJvrpSblpOiPgEpJNdKt',on:false},store.get('hsd_drive',{}));
 const saveDrive=()=>store.set('hsd_drive',{clientId:DRIVE.clientId,folder:DRIVE.folder,on:DRIVE.on,excl:DRIVE.excl});
 let gToken=null,gTokenExp=0,tokenClient=null,driveImgs=[];
+{const t=store.get('hsd_gtok',null);if(t&&t.exp>Date.now()){gToken=t.t;gTokenExp=t.exp}}
+const tokenOk=()=>!!gToken&&Date.now()<gTokenExp;
 const driveMeta=new Map();
 function driveStatus(t){$('#driveStatus').textContent=t;$('#driveHomeTxt').textContent=t}
 function loadGis(){
@@ -981,7 +992,8 @@ async function driveConnect(){
   return new Promise(res=>{
     tokenClient.callback=r=>{
       if(r.error){driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
-      gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;res(true);
+      gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;
+      store.set('hsd_gtok',{t:gToken,exp:gTokenExp});res(true);
     };
     tokenClient.error_callback=e=>{driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
     tokenClient.requestAccessToken({prompt:''});
@@ -1015,6 +1027,7 @@ async function driveLoad(){
   try{files=await driveList(DRIVE.folder)}
   catch(e){driveStatus(e.message==='auth'?'Bitte mit Google Drive verbinden.':`Der Ordner ließ sich nicht lesen (${e.message}). Stimmt die Ordner-ID, und gehört der Ordner zu dem Konto, mit dem du dich angemeldet hast?`);homeStatus();showDriveUI();return}
   DRIVE.files=files;
+  store.set('hsd_dfiles',files.map(({id,name,mimeType,size,thumbnailLink,folderName})=>({id,name,mimeType,size,thumbnailLink,folderName})));
   await driveBuild();
 }
 async function driveBuild(){
@@ -1049,6 +1062,7 @@ async function driveImage(f){
   if(f.thumbnailLink){
     try{const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s400'));if(r.ok){const b=await r.blob();if(b.size>200)return URL.createObjectURL(b)}}catch(e){}
   }
+  if(!tokenOk())throw new Error('Bild');
   const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
   if(!r.ok)throw new Error('Bild');
   return URL.createObjectURL(await r.blob());
@@ -1148,12 +1162,12 @@ function driveSkip(c){
   driveClip(c,c.trackObj,true,next);
 }
 function showDriveUI(){
-  const con=!!gToken;
+  const con=tokenOk();
   $('#driveBtn').innerHTML=con?'Verbunden':'Mit Google Drive verbinden';
   $('#driveBtn').disabled=con;
   $('#driveReload').hidden=!con;$('#driveOff').hidden=!DRIVE.on;
   $('#driveFolder').value=DRIVE.folder;$('#driveClient').value=DRIVE.clientId;
-  $('#driveBanner').hidden=!(DRIVE.on&&!con&&!episodes.length);
+  $('#driveBanner').hidden=!(DRIVE.on&&!tokenOk()&&!episodes.length);
 }
 async function driveStart(){
   DRIVE.on=true;saveDrive();
@@ -1180,6 +1194,10 @@ $('#driveFolder').addEventListener('change',e=>{
 });
 $('#driveClient').addEventListener('change',e=>{DRIVE.clientId=e.target.value.trim();tokenClient=null;saveDrive()});
 showDriveUI();
+if(DRIVE.on){
+  const cached=store.get('hsd_dfiles',null);
+  if(cached&&cached.length){DRIVE.files=cached;driveBuild().then(()=>{driveStatus(tokenOk()?`Verbunden: ${episodes.length} Folgen.`:`${episodes.length} Folgen gemerkt. Beim Spielstart wird die Verbindung zu Google kurz erneuert.`);showDriveUI()})}
+}
 
 /* ---------- Titel vergleichen (Tippfehler erlaubt) ---------- */
 const STOP=['und','der','die','das','des','dem','den','ein','eine','einer','eines','im','in','am','an','auf','von','vom','zum','zur','mit'];
@@ -1223,6 +1241,10 @@ function mult(){
   return Math.max(0.1,listenF*timeF-0.15*(c.hints.size+c.longs)-0.1*c.rerolls);
 }
 function startGame(){
+  if(episodes.some(e=>e.tracks.some(t=>t.drive))&&!tokenOk()){
+    driveConnect().then(ok=>{if(ok){showDriveUI();startGame()}else{homeStatus('Ohne Google-Anmeldung lassen sich die Folgen nicht abspielen.')}});
+    return;
+  }
   S.party=party.on?party.players.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),mode:p.mode,total:0,log:[]})):null;
   S.mode=mode;S.cfg=cfgFor(mode);
   const n=S.party?S.party.length:1;
@@ -1584,7 +1606,8 @@ function partyBoard(){
     ${(PL=>R.map((p,i)=>`<div class="pbrow${p===S.player?' me':''}">${placeIcon(PL[i])}<span class="pbn">${esc(p.name)}</span><span class="pbp">${p.total}</span><span class="pbbar"><i style="width:${Math.round(p.total/top*100)}%"></i></span></div>`).join(''))(placesOf(R))}</div>`;
 }
 function showScore(){
-  $('#scoreInfo').textContent=S.party?`${S.player?S.player.total:0}`:`${S.total} Punkte`;
+  $('#scoreInfo').textContent=S.party?`${S.player?S.player.total:0}`:`${S.total}`;
+  $('#scoreInfo').parentElement.setAttribute('aria-label',$('#scoreInfo').textContent+' Punkte');
 }
 
 /* ---------- Ergebnis & Scoreboard ---------- */
