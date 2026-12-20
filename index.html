@@ -136,6 +136,11 @@ button.pill{cursor:pointer;min-height:40px}
     <h1>Hörspiel-Detektiv</h1>
     <div class="tagline"><img class="ii" src="ic/n3_00.webp" alt="">Hör einen Ausschnitt und finde heraus, welche Folge es ist</div>
   </div>
+  <div id="driveBanner" class="card" hidden style="text-align:center">
+    <p style="margin:0 0 10px;font-weight:700">Deine Folgen liegen in Google Drive.</p>
+    <button class="btn primary big" id="driveHomeBtn">Mit Google Drive verbinden</button>
+    <p class="muted" id="driveHomeTxt" style="margin:8px 0 0"></p>
+  </div>
   <div class="card">
   <div class="kind" id="kindSeg"><button data-k="solo">Allein spielen</button><button data-k="party">Party-Modus</button></div>
   <div id="soloBox">
@@ -187,7 +192,16 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 </style>
 <section id="settings" class="card" hidden>
   <div class="row" style="justify-content:space-between"><h2>Einstellungen</h2><button class="btn primary" data-go="home">Zurück zum Spiel</button></div>
-  <h3 class="sh">Folgen laden</h3>
+  <h3 class="sh">Google Drive</h3>
+  <p class="muted" style="margin-top:0">Spielt deine Hörspiele direkt aus deinem Drive-Ordner. Pro Runde wird nur ein Stück der Folge geladen, auf dem Gerät bleibt nichts gespeichert. Funktioniert nur auf deiner GitHub-Seite.</p>
+  <div class="row"><button class="btn primary" id="driveBtn">Mit Google Drive verbinden</button><button class="btn" id="driveReload" hidden>Ordner neu einlesen</button><button class="btn" id="driveOff" hidden>Trennen</button></div>
+  <p class="muted" id="driveStatus" aria-live="polite"></p>
+  <details><summary>Ordner und Zugang ändern</summary>
+    <label class="muted" style="display:block;margin-top:6px">Ordner-ID oder Link zum Ordner<input id="driveFolder" autocomplete="off"></label>
+    <label class="muted" style="display:block;margin-top:10px">Client-ID<input id="driveClient" autocomplete="off"></label>
+  </details>
+  <div class="sep"></div>
+  <h3 class="sh">Folgen vom Gerät laden</h3>
   <p class="muted">Wähle deine MP3- oder M4A-Dateien und deine Cover-Bilder (PNG oder JPG) aus. Der Dateiname eines Covers muss mit der Folgennummer beginnen, z. B. „042.png“. Cover, die in den MP3s eingebettet sind, werden nicht verwendet. Alles bleibt auf deinem Gerät und wird nirgends hochgeladen.</p>
   <div class="row">
     <label class="btn primary">Dateien wählen<input type="file" id="fileIn" multiple hidden></label>
@@ -840,7 +854,7 @@ async function saveFiles(files){
   }
   showUsage();
 }
-const currentFiles=()=>[...[...groups.values()].flatMap(g=>g.tracks.map(t=>t.file)),...images];
+const currentFiles=()=>[...[...groups.values()].flatMap(g=>g.tracks.map(t=>t.file)),...images].filter(f=>f instanceof Blob);
 $('#saveChk').addEventListener('change',async e=>{
   saveOn=e.target.checked;store.set('hsd_save',saveOn);
   if(saveOn){
@@ -945,6 +959,205 @@ $('#clearBtn').addEventListener('click',async()=>{
   if(saveOn){try{await DB.clear()}catch(e){}showUsage()}
   $('#loadStatus').textContent='Liste geleert.';
 });
+
+/* ---------- Google Drive: Folgen direkt aus dem Drive-Ordner ---------- */
+const DRIVE=Object.assign({clientId:'174190956111-b48ap82cmnvfglrev8h60r8qoh5h5kc6.apps.googleusercontent.com',folder:'1PR1ml-xb--BdJJvrpSblpOiPgEpJNdKt',on:false},store.get('hsd_drive',{}));
+const saveDrive=()=>store.set('hsd_drive',{clientId:DRIVE.clientId,folder:DRIVE.folder,on:DRIVE.on});
+let gToken=null,gTokenExp=0,tokenClient=null,driveImgs=[];
+const driveMeta=new Map();
+function driveStatus(t){$('#driveStatus').textContent=t;$('#driveHomeTxt').textContent=t}
+function loadGis(){
+  return new Promise((res,rej)=>{
+    if(window.google?.accounts?.oauth2)return res();
+    const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+    sc.onload=()=>window.google?.accounts?.oauth2?res():rej(new Error('gis'));sc.onerror=()=>rej(new Error('gis'));
+    document.head.appendChild(sc);
+  });
+}
+async function driveConnect(){
+  try{await loadGis()}catch(e){driveStatus('Die Google-Anmeldung lässt sich hier nicht laden. Das klappt nur auf deiner GitHub-Seite.');return false}
+  if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:DRIVE.clientId,scope:'https://www.googleapis.com/auth/drive.readonly',callback:()=>{}});
+  return new Promise(res=>{
+    tokenClient.callback=r=>{
+      if(r.error){driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
+      gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;res(true);
+    };
+    tokenClient.error_callback=e=>{driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
+    tokenClient.requestAccessToken({prompt:''});
+  });
+}
+async function gfetch(url,opt={}){
+  if(!gToken||Date.now()>gTokenExp){const ok=await driveConnect();if(!ok)throw new Error('auth')}
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}});
+  if(r.status===401){gToken=null;throw new Error('auth')}
+  return r;
+}
+async function driveList(folder,path='',depth=0,out=[]){
+  let pt='';
+  do{
+    const q=encodeURIComponent(`'${folder}' in parents and trashed=false`);
+    const r=await gfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType,size,thumbnailLink)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pt?'&pageToken='+encodeURIComponent(pt):''}`);
+    if(!r.ok)throw new Error('Fehler '+r.status);
+    const j=await r.json();
+    for(const f of j.files||[]){
+      if(f.mimeType==='application/vnd.google-apps.folder'){if(depth<3)await driveList(f.id,f.name,depth+1,out)}
+      else out.push({...f,folderName:path});
+    }
+    pt=j.nextPageToken||'';
+    driveStatus(`Lese Ordner … ${out.length} Dateien`);
+  }while(pt);
+  return out;
+}
+async function driveLoad(){
+  driveStatus('Lese Ordner …');homeStatus('Lade Folgen aus Google Drive …');
+  let files;
+  try{files=await driveList(DRIVE.folder)}
+  catch(e){driveStatus(e.message==='auth'?'Bitte mit Google Drive verbinden.':`Der Ordner ließ sich nicht lesen (${e.message}). Stimmt die Ordner-ID, und gehört der Ordner zu dem Konto, mit dem du dich angemeldet hast?`);homeStatus();showDriveUI();return}
+  const aud=files.filter(f=>/^audio\//.test(f.mimeType)||/\.(mp3|m4a|m4b|aac|ogg|wav)$/i.test(f.name));
+  driveImgs=files.filter(f=>/^image\//.test(f.mimeType));
+  groups.clear();images=[];
+  for(const f of aud){
+    const lead=(f.name.match(/^\s*(\d{1,3})/)||[])[1];
+    const key=f.folderName?'d:'+f.folderName:(lead?'nr'+parseInt(lead,10):f.name);
+    if(!groups.has(key))groups.set(key,{key,label:f.folderName||f.name,tracks:[],cover:null});
+    groups.get(key).tracks.push({file:{name:f.name,size:+f.size||0},drive:f,no:parseInt(lead,10)||null});
+  }
+  rebuild();
+  driveStatus(`Verbunden: ${groups.size} Folgen aus ${aud.length} Hördateien, ${driveImgs.length} Bilder. Cover werden geladen …`);
+  showDriveUI();
+  await driveCovers();
+  driveStatus(`Verbunden: ${episodes.length} Folgen, ${episodes.filter(e=>e.cover).length} mit Cover.`);
+}
+async function driveImage(f){
+  if(f.thumbnailLink){
+    try{const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s400'));if(r.ok){const b=await r.blob();if(b.size>200)return URL.createObjectURL(b)}}catch(e){}
+  }
+  const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
+  if(!r.ok)throw new Error('Bild');
+  return URL.createObjectURL(await r.blob());
+}
+async function driveCovers(){
+  const byNum=new Map();
+  for(const f of driveImgs){const m=f.name.match(/^\s*(\d{1,3})/);if(m&&!byNum.has(+m[1]))byNum.set(+m[1],f)}
+  const jobs=episodes.filter(e=>!e.g.cover&&e.n!=null&&byNum.has(e.n)).map(e=>[e,byNum.get(e.n)]);
+  let done=0;const total=jobs.length;
+  const worker=async()=>{
+    while(jobs.length){
+      const [e,f]=jobs.shift();
+      try{e.g.cover=await driveImage(f)}catch(err){}
+      done++;if(done%10===0){driveStatus(`Cover werden geladen … ${done} von ${total}`)}
+      if(done%25===0)rebuild();
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  rebuild();
+}
+/* MP3-Kopf lesen: wo die Musik beginnt, wie viele Bytes pro Sekunde, wie lang */
+async function driveInfo(f){
+  if(driveMeta.has(f.id))return driveMeta.get(f.id);
+  const url=`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`;
+  let r=await gfetch(url,{headers:{Range:'bytes=0-65535'}});
+  if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
+  let b=new Uint8Array(await r.arrayBuffer()),base=0;
+  let id3=0;
+  if(b[0]===0x49&&b[1]===0x44&&b[2]===0x33)id3=10+syncsafe(b,6)+((b[5]&0x10)?10:0);
+  if(id3+4>=b.length){
+    r=await gfetch(url,{headers:{Range:`bytes=${id3}-${id3+16383}`}});
+    b=new Uint8Array(await r.arrayBuffer());base=id3;
+  }
+  const size=+f.size||0;
+  let i=id3-base,info=null;
+  const BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+  const SR={3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]};
+  for(;i<b.length-4;i++){
+    if(b[i]!==0xFF||(b[i+1]&0xE0)!==0xE0)continue;
+    const ver=(b[i+1]>>3)&3,lay=(b[i+1]>>1)&3,bri=b[i+2]>>4,sri=(b[i+2]>>2)&3;
+    if(ver===1||lay!==1||bri===0||bri===15||sri===3)continue;
+    const kbps=(ver===3?BR1:BR2)[bri],sr=SR[ver][sri];
+    const start=base+i;
+    let dur=0;
+    const tag=String.fromCharCode(...b.subarray(i,i+200));
+    const xi=Math.max(tag.indexOf('Xing'),tag.indexOf('Info'));
+    if(xi>0){const p=i+xi;const flags=(b[p+4]<<24|b[p+5]<<16|b[p+6]<<8|b[p+7])>>>0;if(flags&1){const frames=(b[p+8]<<24|b[p+9]<<16|b[p+10]<<8|b[p+11])>>>0;dur=frames*(ver===3?1152:576)/sr}}
+    if(!dur)dur=(size-start)*8/(kbps*1000);
+    info={start,bps:(size-start)/Math.max(1,dur),dur,size};
+    break;
+  }
+  if(!info)throw new Error('kein MP3');
+  driveMeta.set(f.id,info);return info;
+}
+/* Ein Stück von gut einer Minute laden und abspielbar machen */
+async function driveClip(c,tr,auto,offsetSec){
+  const f=tr.drive,isMp3=/mpeg|mp3/.test(f.mimeType)||/\.mp3$/i.test(f.name);
+  try{
+    if(!isMp3){
+      // andere Formate lassen sich nicht stückweise abspielen: ganze Datei laden
+      const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
+      const blob=await r.blob();if(c!==S.cur)return;
+      c.drive=false;if(c.url)URL.revokeObjectURL(c.url);c.url=URL.createObjectURL(blob);
+      au.pause();au.src=c.url;au.load();
+      au.onloadedmetadata=()=>{const d=au.duration||0;let lo=Math.min(90,d*0.15),hi=d-Math.min(120,d*0.15)-60;if(hi<=lo){lo=0;hi=Math.max(0,d-60)}c.lo=lo;c.hi=hi;c.offset=lo+Math.random()*(hi-lo);$('#playBtn').disabled=false;label();if(auto)play()};
+      return;
+    }
+    const info=await driveInfo(f),d=info.dur,idx=c.ep.tracks.indexOf(tr),n=c.ep.tracks.length;
+    let lo=idx===0?Math.min(90,d*0.15):3,hi=(idx===n-1?d-Math.min(120,d*0.15):d-3)-60;
+    if(hi<=lo){lo=0;hi=Math.max(0,d-60)}
+    c.lo=lo;c.hi=hi;
+    if(offsetSec==null)offsetSec=lo+Math.random()*(hi-lo);
+    const s=Math.floor(info.start+offsetSec*info.bps),e=Math.min(info.size-1,s+Math.ceil(85*info.bps));
+    const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:{Range:`bytes=${s}-${e}`}});
+    if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
+    const blob=await r.blob();
+    if(c!==S.cur)return;
+    c.fileOff=offsetSec;
+    if(c.url)URL.revokeObjectURL(c.url);
+    c.url=URL.createObjectURL(new Blob([blob],{type:'audio/mpeg'}));
+    au.pause();au.src=c.url;au.load();
+    au.onloadedmetadata=()=>{c.offset=0.4;c.lastT=null;$('#playBtn').disabled=false;label();if(auto)play()};
+  }catch(err){
+    if(c!==S.cur)return;
+    $('#playBtn').innerHTML=I('x');
+    const msg=err.message==='auth'?'Verbindung zu Google abgelaufen. Bitte in den Einstellungen neu verbinden.':'Ausschnitt ließ sich nicht laden ('+err.message+').';
+    $('#playBtn').setAttribute('aria-label',msg);$('#playBtn').title=msg;
+    const d=document.createElement('div');d.textContent=msg;$('#hintOut').appendChild(d);
+  }
+}
+function driveSkip(c){
+  const jump=45+Math.random()*75;
+  let next=c.fileOff+jump;
+  if(next>c.hi)next=c.fileOff-jump;
+  if(next<c.lo)next=c.lo+Math.random()*(c.hi-c.lo);
+  $('#playBtn').disabled=true;
+  driveClip(c,c.trackObj,true,next);
+}
+function showDriveUI(){
+  const con=!!gToken;
+  $('#driveBtn').innerHTML=con?'Verbunden':'Mit Google Drive verbinden';
+  $('#driveBtn').disabled=con;
+  $('#driveReload').hidden=!con;$('#driveOff').hidden=!DRIVE.on;
+  $('#driveFolder').value=DRIVE.folder;$('#driveClient').value=DRIVE.clientId;
+  $('#driveBanner').hidden=!(DRIVE.on&&!con&&!episodes.length);
+}
+async function driveStart(){
+  DRIVE.on=true;saveDrive();
+  const ok=await driveConnect();
+  showDriveUI();
+  if(ok)await driveLoad();
+}
+$('#driveBtn').addEventListener('click',driveStart);
+$('#driveHomeBtn').addEventListener('click',driveStart);
+$('#driveReload').addEventListener('click',driveLoad);
+$('#driveOff').addEventListener('click',()=>{
+  DRIVE.on=false;saveDrive();
+  if(gToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gToken,()=>{});
+  gToken=null;groups.clear();images=[];rebuild();driveStatus('Getrennt.');showDriveUI();
+});
+$('#driveFolder').addEventListener('change',e=>{
+  const v=e.target.value.trim(),m=v.match(/folders\/([\w-]+)/);
+  DRIVE.folder=m?m[1]:v;saveDrive();e.target.value=DRIVE.folder;driveStatus('Ordner geändert. Tippe auf „Ordner neu einlesen“.');
+});
+$('#driveClient').addEventListener('change',e=>{DRIVE.clientId=e.target.value.trim();tokenClient=null;saveDrive()});
+showDriveUI();
 
 /* ---------- Titel vergleichen (Tippfehler erlaubt) ---------- */
 const STOP=['und','der','die','das','des','dem','den','ein','eine','einer','eines','im','in','am','an','auf','von','vom','zum','zur','mit'];
@@ -1117,6 +1330,8 @@ function prepareClip(auto=false){
   const idx=rand(tr.length);
   c.track=idx;c.lo=null;
   $('#playBtn').disabled=true;$('#playBtn').innerHTML=I('play');$('#playBtn').setAttribute('aria-label','Ausschnitt wird geladen');
+  if(tr[idx].drive){c.drive=true;c.trackObj=tr[idx];au.pause();driveClip(c,tr[idx],auto);return}
+  c.drive=false;
   if(c.url)URL.revokeObjectURL(c.url);
   c.url=URL.createObjectURL(tr[idx].file);
   au.pause();au.src=c.url;au.load();
@@ -1163,6 +1378,7 @@ function resetClock(){
 function skipMusic(){
   const c=S.cur;if(!c||c.lo==null)return;
   resetClock();c.listened=0;
+  if(c.drive){driveSkip(c);return}
   const jump=45+Math.random()*75;
   let next=c.offset+jump;
   if(next>c.hi)next=c.offset-jump;
