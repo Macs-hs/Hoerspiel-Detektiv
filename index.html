@@ -421,6 +421,8 @@ body.playing #tone{transform:rotate(10deg)}
 .ring svg.i,.ring img.ii{width:20px;height:20px}
 .ring small{display:block;color:var(--mute);font-size:12px;margin-top:4px}
 .ok{color:var(--ok)}.no{color:var(--bad)}
+.catsum{width:max-content;max-width:100%;margin:-2px auto 12px;padding:5px 14px;border-radius:999px;background:rgba(26,16,74,.6);border:1px solid var(--edge);font-weight:700;font-size:14px;color:#ffd98a}
+.catsum.all{color:#8ff0b5;border-color:rgba(143,240,181,.5)}
 .ptsrow{display:flex;justify-content:space-between;align-items:center;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:8px 18px;margin-bottom:8px}
 .pts{font:700 34px Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .snote{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:6px 14px 6px 6px;margin-bottom:6px;font-weight:700;text-align:start}
@@ -1347,6 +1349,7 @@ function startGame(){
   S.rounds=opt.rounds?(S.party?opt.rounds*n:Math.min(opt.rounds,episodes.length)):Infinity;
   S.round=0;S.total=0;S.used=new Set();S.log=[];
   S.st=newStreak();
+  if(!S.party){const cur=store.get('hsd_streak_cur',{})[mode];if(cur){S.st.cur={t:cur.t||0,n:cur.n||0,c:cur.c||0};S.st.best={...S.st.cur}}}
   if(S.party)S.party.forEach(p=>p.st=newStreak());
   $('#modeInfo').innerHTML=lvImg(mode);$('#modeInfo').title=MODES[mode].name;$('#modeInfo').setAttribute('aria-label','Stufe: '+MODES[mode].name);
   $('#turnInfo').hidden=!S.party;
@@ -1656,6 +1659,7 @@ $('#solveBtn').addEventListener('click',()=>{
   S.total+=r.pts;S.log.push(r);
   if(S.party){r.who=S.player.name;S.player.total+=r.pts;S.player.log.push(r)}
   const sNotes=updateStreaks(S.party?S.player.st:S.st,r);
+  if(!S.party){const all=store.get('hsd_streak_cur',{});all[S.mode]={...S.st.cur};store.set('hsd_streak_cur',all);saveModeStreak(S.mode,S.st.best)}
   showStreaks();
   const ICO={Titel:'list',Nummer:'hash',Cover:'photo'};
   const lines=`<div class="eval">${parts.map(([ok,l,p,k,note,ans])=>`<div class="ev ${ok?'good':'bad'}">
@@ -1670,6 +1674,7 @@ $('#solveBtn').addEventListener('click',()=>{
     ${ep.cover?`<img class="bigcov" src="${ep.cover}" alt="Cover der Folge">`:''}
     ${ep.n!=null?`<div class="resnr">${esc(ep.n)}</div>`:''}
     <h3>${esc(ep.t)}</h3>
+    <div class="catsum${parts.every(p=>p[0])?' all':''}">${parts.filter(p=>p[0]).length} von ${parts.length} ${parts.length===1?'Kategorie':'Kategorien'} richtig</div>
     ${lines}
     <div class="ptsrow"><span class="muted">${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</span><span class="pts">+${r.pts}</span></div>
     ${S.party?partyBoard():''}
