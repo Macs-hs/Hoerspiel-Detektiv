@@ -72,6 +72,9 @@ button.pill{cursor:pointer;min-height:40px}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px}
 .mode{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px 12px;border-radius:22px;border:1px solid var(--edge);background:var(--glass2);color:var(--ink);cursor:pointer;font:inherit}
 .mode .lv{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(255,190,90,.35))}
+.mode .mstreak{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:2px;font:600 12px Fredoka,sans-serif;color:#ffd98a}
+.mode .mstreak>span{display:inline-flex;align-items:center;gap:1px}
+.mode .mstreak img{width:15px;height:15px;object-fit:contain}
 .mode b{font:600 15px Fredoka,sans-serif;text-align:center;hyphens:manual;line-height:1.15}
 .mode .stars{color:var(--pink);font-size:13px;letter-spacing:2px}
 .mode.sel{border:2px solid var(--pink);background:rgba(255,95,162,.16)}
@@ -130,7 +133,9 @@ button.pill{cursor:pointer;min-height:40px}
   <div class="top3">
     <span class="pill"><img class="ii" src="ic/n0_01.webp" alt=""><span id="homeCount">0</span></span>
     <span id="homeStatus" class="muted" style="display:none"></span>
-    <button class="pill" data-go="settings" aria-label="Einstellungen"><img class="ii" src="ic/n0_03.webp" alt=""></button>
+    <span class="row" style="gap:8px">
+    <button class="pill" id="musicBtn" hidden aria-label="Musik aus"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#c9b6ff"/><path id="musicWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="#ff8fc4" stroke-width="2" fill="none" stroke-linecap="round"/><path id="musicOff" d="M16 9l5 6M21 9l-5 6" stroke="#ff8fc4" stroke-width="2" stroke-linecap="round" hidden/></svg></button>
+    <button class="pill" data-go="settings" aria-label="Einstellungen"><img class="ii" src="ic/n0_03.webp" alt=""></button></span>
   </div>
   <div class="hero">
     <img id="logoImg" alt="Logo" hidden>
@@ -311,6 +316,9 @@ body.playing #tone{transform:rotate(10deg)}
 #playBtn img.ii{width:60px;height:60px}
 .playrow{position:relative}
 #restartBtn img.ii{width:60px;height:60px}
+#heardTxt.loading{color:#ffd98a;gap:6px}
+#heardTxt .spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,217,138,.3);border-top-color:#ffd98a;animation:hsdspin .8s linear infinite}
+@keyframes hsdspin{to{transform:rotate(360deg)}}
 #heardTxt{position:absolute;right:calc(50% + 40px);height:38px;padding:0 12px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #restartBtn{position:absolute;left:calc(50% + 40px);min-height:62px;height:62px;width:62px;padding:0;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .bar{height:6px;border-radius:3px;background:rgba(196,178,255,.2);overflow:hidden;margin:10px auto 0;max-width:320px}
@@ -477,8 +485,8 @@ body.playing #tone{transform:rotate(10deg)}
   <div id="finalPts">0</div>
   <p id="finalTxt" class="muted"></p>
   <div id="finalStats" class="stats"></div>
+  <button id="againBtn" class="btn primary big" style="margin:14px 0"><img class="ii" src="ic/n1_04.webp" alt=""> Zurück zum Start</button>
   <div id="finalList" class="rlist"></div>
-  <button id="againBtn" class="btn primary big"><img class="ii" src="ic/n1_04.webp" alt=""> Zurück zum Start</button>
 </section>
 </div>
 
@@ -722,7 +730,7 @@ $('#addPlayer').addEventListener('click',()=>{party.players.push({name:'',mode:'
 
 function renderModes(){
   $('#modeBox').className='modes';
-  $('#modeBox').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="mode${k===chosen?' sel':''}" data-m="${k}" aria-pressed="${k===chosen}">${lvImg(k,'lv')}<b>${m.name.replace('Meisterdetektiv','Meister\u00addetektiv')}</b></button>`).join('');
+  $('#modeBox').innerHTML=Object.entries(MODES).map(([k,m])=>`<button class="mode${k===chosen?' sel':''}" data-m="${k}" aria-pressed="${k===chosen}">${lvImg(k,'lv')}<b>${m.name.replace('Meisterdetektiv','Meister\u00addetektiv')}</b>${(()=>{const r=modeStreak(k),ic={t:'n0_08',n:'r4_15',c:'n0_12'},nm={t:'Titel',n:'Nummer',c:'Cover'};return ['t','n','c'].some(x=>r[x])?`<span class="mstreak" title="Längste Serien">${['t','n','c'].map(x=>`<span title="Längste Serie ${nm[x]}"><img src="ic/${ic[x]}.webp" alt="${nm[x]}">${r[x]}</span>`).join('')}</span>`:''})()}</button>`).join('');
   renderPre();
 }
 $('#modeBox').addEventListener('click',e=>{
@@ -755,10 +763,48 @@ function setPage(v){document.body.dataset.page=v}
 function go(v){
   setPage(v);
   $('#setup').hidden=v!=='home';$('#settings').hidden=v!=='settings';
-  if(v==='home')renderBoard();
+  if(v==='home'){renderBoard();renderModes()}
+  setMusic(v==='home'||v==='settings'?'home':null);
   window.scrollTo(0,0);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+/* ---------- Hintergrundmusik aus dem Drive-Ordner „Musik“ ---------- */
+const bgm=new Audio();bgm.loop=true;bgm.preload='auto';bgm.volume=.55;
+let MUSIC={},musicScene=null,musicOn=store.get('hsd_music',true),musicUrls=new Map();
+function musicSetup(list){
+  const pick=re=>list.find(f=>re.test(f.name.trim().toLowerCase()));
+  MUSIC={home:pick(/^start/),reveal:pick(/^(auflösung|aufloesung|auflosung)/),final:pick(/^(ergebnis|ende)/)};
+  if(!MUSIC.reveal)MUSIC.reveal=MUSIC.final;
+  $('#musicBtn').hidden=!list.length;musicIcon();
+  if(musicScene)setMusic(musicScene,true);
+}
+function musicIcon(){$('#musicWave').toggleAttribute('hidden',!musicOn);$('#musicOff').toggleAttribute('hidden',musicOn);$('#musicBtn').setAttribute('aria-label',musicOn?'Musik aus':'Musik an')}
+async function musicUrl(f){
+  if(musicUrls.has(f.id))return musicUrls.get(f.id);
+  if(!tokenOk())return null;
+  const pr=gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null);
+  musicUrls.set(f.id,pr);const u=await pr;if(!u)musicUrls.delete(f.id);return u;
+}
+async function setMusic(scene,force){
+  if(scene===musicScene&&!force){if(musicOn&&scene&&bgm.paused&&bgm.src&&au.paused)bgm.play().catch(()=>{});return}
+  musicScene=scene;
+  const f=scene&&MUSIC[scene];
+  if(!f||!musicOn){bgm.pause();return}
+  if(bgm.dataset.id===f.id){if(au.paused)bgm.play().catch(()=>{});return}
+  bgm.pause();
+  const u=await musicUrl(f);
+  if(!u||musicScene!==scene||MUSIC[scene]!==f)return;
+  bgm.dataset.id=f.id;bgm.src=u;bgm.currentTime=0;
+  if(au.paused)bgm.play().catch(()=>{});
+}
+window.__mus=()=>({scene:musicScene,paused:bgm.paused,src:(MUSIC[musicScene]||{}).name||null});
+$('#musicBtn').addEventListener('click',()=>{musicOn=!musicOn;store.set('hsd_music',musicOn);musicIcon();if(musicOn)setMusic(musicScene,true);else bgm.pause()});
+// Browser erlauben Ton erst nach dem ersten Antippen
+document.addEventListener('pointerdown',()=>{if(musicOn&&musicScene&&bgm.src&&bgm.paused&&au.paused)bgm.play().catch(()=>{})},{capture:true});
+// Wenn ein Ausschnitt läuft, pausiert die Musik
+au.addEventListener('play',()=>bgm.pause());
+au.addEventListener('pause',()=>{if(musicOn&&musicScene&&bgm.src)setTimeout(()=>{if(au.paused&&musicScene)bgm.play().catch(()=>{})},300)});
+
 function homeStatus(txt){
   const n=episodes.length;
   $('#homeStatus').textContent=txt||(n?`${n} Folgen geladen.`:'Noch keine Folgen geladen. Lade sie in den Einstellungen.');
@@ -996,6 +1042,7 @@ async function driveConnect(){
       if(r.error){driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
       gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;
       store.set('hsd_gtok',{t:gToken,exp:gTokenExp});res(true);
+      setTimeout(()=>{if(musicScene)setMusic(musicScene,true)},0);
     };
     tokenClient.error_callback=e=>{driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
     tokenClient.requestAccessToken({prompt:''});
@@ -1034,7 +1081,10 @@ async function driveLoad(){
 }
 async function driveBuild(){
   const files=DRIVE.files||[];
-  const all=files.filter(f=>/^audio\//.test(f.mimeType)||/\.(mp3|m4a|m4b|aac|ogg|wav)$/i.test(f.name));
+  const isAud=f=>/^audio\//.test(f.mimeType)||/\.(mp3|m4a|m4b|aac|ogg|wav)$/i.test(f.name);
+  const isMus=f=>/^musik$/i.test((f.folderName||'').trim());
+  const all=files.filter(f=>isAud(f)&&!isMus(f));
+  musicSetup(files.filter(f=>isAud(f)&&isMus(f)));
   driveImgs=files.filter(f=>/^image\//.test(f.mimeType));
   // Ordner zum An- und Abwählen
   const fold=[...new Set(all.map(f=>f.folderName||'(Hauptordner)'))].sort((a,b)=>a.localeCompare(b,'de'));
@@ -1196,6 +1246,7 @@ $('#driveFolder').addEventListener('change',e=>{
 });
 $('#driveClient').addEventListener('change',e=>{DRIVE.clientId=e.target.value.trim();tokenClient=null;saveDrive()});
 showDriveUI();
+musicScene='home';
 if(DRIVE.on){
   const cached=store.get('hsd_dfiles',null);
   if(cached&&cached.length){DRIVE.files=cached;driveBuild().then(()=>{driveStatus(tokenOk()?`Verbunden: ${episodes.length} Folgen.`:`${episodes.length} Folgen gemerkt. Beim Spielstart wird die Verbindung zu Google kurz erneuert.`);showDriveUI()})}
@@ -1263,6 +1314,8 @@ function startGame(){
 }
 function nextRound(){
   S.round++;
+  setMusic(null);
+  window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
   if(S.party){
     const p=S.party[(S.round-1)%S.party.length];S.player=p;
     S.mode=p.mode;S.cfg=cfgFor(p.mode);
@@ -1393,6 +1446,12 @@ function prepareClip(auto=false){
   };
   au.onerror=()=>{$('#playBtn').innerHTML=I('x');$('#playBtn').setAttribute('aria-label','Datei lässt sich nicht abspielen');$('#playBtn').title='Datei lässt sich nicht abspielen'};
 }
+// Lade-Anzeige: solange der Ausschnitt noch geladen wird
+new MutationObserver(()=>{
+  const b=$('#playBtn'),h=$('#heardTxt'),ld=b.disabled&&b.getAttribute('aria-label')==='Ausschnitt wird geladen';
+  if(ld&&!h.classList.contains('loading')){h.classList.add('loading');h.innerHTML='<span class="spin" aria-hidden="true"></span>Lädt …';h.setAttribute('aria-label','Ausschnitt wird geladen')}
+  else if(!ld&&h.classList.contains('loading')){h.classList.remove('loading');h.setAttribute('aria-label','Gehört');showHeard()}
+}).observe($('#playBtn'),{attributes:true,attributeFilter:['disabled','aria-label']});
 function showHeard(){const c=S.cur,L=clipLen(),pos=c?Math.max(0,Math.min(L,au.currentTime-c.offset)):0;$('#heardTxt').textContent=`${Math.floor(pos)} s`}
 function clipLen(){const c=S.cur;return c?(c.revealed?60:c.clipLen):0}
 function play(){
@@ -1559,7 +1618,7 @@ $('#solveBtn').addEventListener('click',()=>{
       <span class="evi">${ok?I('check'):I('x')}</span>
       <span class="evt"><small>${I(ICO[l])} ${l} · ${k==='frei'?'eingetippt':'ausgewählt'}</small><b>${ans}</b>${note?`<small>${esc(note)}</small>`:''}</span>
       <span class="evp">${p?'+'+p:'0'}</span></div>`).join('')}</div>`;
-  $('#ask').hidden=true;$('#skipRow').hidden=true;$('#game').classList.add('rev');window.scrollTo(0,0);
+  $('#ask').hidden=true;$('#skipRow').hidden=true;$('#game').classList.add('rev');window.scrollTo(0,0);setMusic('reveal');
   $('#result').hidden=false;
   const more=S.round<S.rounds;
   const stNow=(S.party?S.player.st:S.st).cur;
@@ -1598,6 +1657,15 @@ function showStreaks(){
   st.shown={...st.cur};
   $('#streaks').setAttribute('aria-label',`Serien${S.party?' von '+S.player.name:''}: `+ks.map(k=>`${LABEL[k]} ${st.cur[k]}`).join(', '));
 }
+function saveModeStreak(m,b){
+  const all=store.get('hsd_streak_mode',{}),r=all[m]||{t:0,n:0,c:0};
+  ['t','n','c'].forEach(k=>{if((b[k]||0)>(r[k]||0))r[k]=b[k]});all[m]=r;store.set('hsd_streak_mode',all);
+}
+function modeStreak(m){
+  const r=Object.assign({t:0,n:0,c:0},store.get('hsd_streak_mode',{})[m]||{});
+  store.get('hsd_hist',[]).forEach(g=>{if(g.mode===m&&g.bs)['t','n','c'].forEach(k=>{if((g.bs[k]||0)>r[k])r[k]=g.bs[k]})});
+  return r;
+}
 const bestLine=b=>['t','n','c'].filter(k=>b[k]).map(k=>`${LABEL[k]} ${b[k]}`).join(' · ')||'keine';
 const PLACE=['n0_11','n0_10','n0_12'];
 const placeIcon=pos=>`<img class="plc" src="ic/${PLACE[pos-1]||'r4_04'}.webp" alt="Platz ${pos}" title="Platz ${pos}">`;
@@ -1618,6 +1686,7 @@ const getBest=m=>store.get(bestKey(m),0);
 function hist(){return store.get('hsd_hist',[]).map(g=>({...g,mode:OLD[g.mode]||g.mode||'profi',nn:g.nn??g.r}))}
 const dt=x=>new Date(x).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function finish(){
+  setMusic('final');
   clearInterval(S.timer);au.pause();
   const m=S.mode,L=S.log;
   if(!L.length){$('#game').hidden=true;go('home');return}
@@ -1639,12 +1708,14 @@ function finish(){
   const rec=store.get('hsd_streak_best',{t:0,n:0,c:0}),newRec=[];
   ['t','n','c'].forEach(k=>{if(S.st.best[k]>(rec[k]||0)){rec[k]=S.st.best[k];newRec.push(LABEL[k])}});
   store.set('hsd_streak_best',rec);
+  saveModeStreak(m,S.st.best);
   $('#finalTxt').textContent+=newRec.length?` Neuer Serien-Rekord bei ${newRec.join(' und ')}!`:'';
   $('#finalStats').innerHTML+=`<div style="flex-basis:100%;max-width:none;background:none;border:0;padding:0"><span>Längste Serien</span><div class="bestrow">${['t','n','c'].filter(k=>k==='t'||opt.cats[k]).map(k=>chip(k,S.st.best[k])).join('')}</div></div>`;
   $('#finalList').innerHTML=L.map(r=>`<div><span>${r.tOk?'✓':'✗'} ${r.n!=null?esc(r.n)+' – ':''}${esc(r.t)}</span><b>+${r.pts}</b></div>`).join('');
   boardMode=m;
 }
 function finishParty(){
+  S.party.forEach(p=>p.st&&saveModeStreak(p.mode,p.st.best));
   const R=[...S.party].sort((a,b)=>b.total-a.total);
   const cnt=(p,k)=>p.log.filter(r=>r[k]).length;
   $('#finalHead').textContent='Party vorbei';
