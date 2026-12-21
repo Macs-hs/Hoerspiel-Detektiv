@@ -872,8 +872,11 @@ async function bgmFadeOut(ms=700){if(!bgm.paused)await fadeTo(0,ms)}
 function hsdHidden(){bgm.pause();if(!au.paused)au.pause()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hsdHidden();else if(musicOn&&musicScene&&au.paused)setMusic(musicScene,true)});
 window.addEventListener('pagehide',hsdHidden);
+const LOAD={list:false,read:{done:0,total:0},ep:0,cov:{done:0,total:0},mus:{done:0,total:0}};
+let localMusic=[];
 let MUSIC={},musicScene=null,musicOn=store.get('hsd_music',true),musicUrls=new Map();
 function musicSetup(list){
+  if(!list.length&&localMusic.length)list=localMusic;
   const pick=re=>list.find(f=>re.test(f.name.trim().toLowerCase()));
   MUSIC={home:pick(/^start/),reveal:pick(/^(auflösung|aufloesung|auflosung)/),final:pick(/^(ergebnis|ende)/)};
   if(!MUSIC.reveal)MUSIC.reveal=MUSIC.final;
@@ -884,12 +887,12 @@ function musicSetup(list){
 function musicPreload(){
   const fs=[...new Set(Object.values(MUSIC).filter(Boolean))];
   LOAD.mus={done:fs.filter(f=>musicUrls.has(f.id)&&musicUrls.get(f.id).done).length,total:fs.length};renderLoad();
-  if(!tokenOk())return;
-  fs.forEach(f=>musicUrl(f).then(u=>{if(u){LOAD.mus.done=Math.min(LOAD.mus.total,LOAD.mus.done+1);renderLoad()}}));
+  fs.forEach(f=>{if(!f.file&&!tokenOk())return;musicUrl(f).then(u=>{if(u){LOAD.mus.done=Math.min(LOAD.mus.total,LOAD.mus.done+1);renderLoad()}})});
 }
 function musicIcon(){$('#musicWave').toggleAttribute('hidden',!musicOn);$('#musicOff').toggleAttribute('hidden',musicOn);$('#musicBtn').setAttribute('aria-label',musicOn?'Musik aus':'Musik an')}
 async function musicUrl(f){
   if(musicUrls.has(f.id))return musicUrls.get(f.id);
+  if(f.file){const pr=Promise.resolve(URL.createObjectURL(f.file));pr.done=true;musicUrls.set(f.id,pr);return pr}
   if(!tokenOk())return null;
   const pr=gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null);
   musicUrls.set(f.id,pr);const u=await pr;if(!u)musicUrls.delete(f.id);else pr.done=true;return u;
@@ -1044,8 +1047,19 @@ async function sniffAudio(f){
     return s.startsWith('ID3')||(b[0]===0xFF&&(b[1]&0xE0)===0xE0)||s.slice(4,8)==='ftyp'||s.startsWith('OggS')||s.startsWith('RIFF');
   }catch(e){return false}
 }
+const isLocalMusic=f=>/^musik::/i.test(f.name)||/(^|\/)musik\//i.test(f.webkitRelativePath||'')||
+  (!/^\s*\d/.test(f.name)&&/^(startbildschirm|start|ergebnis|auflösung|aufloesung|ende)\s*[-–_]/i.test(f.name));
 async function loadFiles(list,fromStore=false){
-  const all=[...list];
+  let all=[...list];
+  const isAudExt=f=>/^audio\//.test(f.type)||/\.(mp3|m4a|m4b|aac|ogg|opus|wav)$/i.test(f.name);
+  const mus=all.filter(f=>isLocalMusic(f)&&isAudExt(f));
+  if(mus.length){
+    all=all.filter(f=>!mus.includes(f));
+    const fresh=mus.map(f=>({id:'local:'+f.name.replace(/^musik::/i,'')+':'+f.size,name:f.name.replace(/^musik::/i,''),file:f}));
+    localMusic=[...localMusic.filter(m=>!fresh.some(n=>n.id===m.id)),...fresh];
+    musicSetup(localMusic);
+    if(saveOn&&!fromStore)await saveFiles(mus.map(f=>/^musik::/i.test(f.name)?f:new File([f],'musik::'+f.name,{type:f.type||'audio/mpeg',lastModified:f.lastModified})));
+  }
   const isImg=f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif)$/i.test(f.name);
   const audio=[];
   for(const f of all){
@@ -1054,11 +1068,13 @@ async function loadFiles(list,fromStore=false){
   }
   const imgs=all.filter(isImg);
   if(all.length&&!audio.length&&!imgs.length){$('#loadStatus').textContent=`${all.length} Dateien empfangen, aber keine davon als Audio erkannt (z. B. „${all[0].name}“).`;return}
+  if(!all.length){if(mus.length)$('#loadStatus').textContent=`${mus.length} Musikstücke übernommen.`;return}
   images=images.concat(imgs);
   $('#startBtn').disabled=true;
   let i=0;
+  LOAD.read={done:0,total:audio.length};renderLoad();
   for(const f of audio){
-    i++;
+    i++;LOAD.read.done=i-1;if(i%5===1)renderLoad();
     $('#loadStatus').textContent=`Lese Dateien … ${i} von ${audio.length} (${f.name})`;
     await tick();
     const tags=await readTags(f);
@@ -1070,6 +1086,7 @@ async function loadFiles(list,fromStore=false){
     if(g.tracks.some(t=>t.file.name===f.name&&t.file.size===f.size))continue;
     g.tracks.push({file:f,no:parseInt(tags.TRCK)||null});
   }
+  LOAD.read={done:0,total:0};
   rebuild();
   if(saveOn&&!fromStore)await saveFiles([...audio,...imgs]);
 }
@@ -1090,6 +1107,7 @@ function rebuild(){
   renderMissing();
   updatePreview();
   homeStatus();
+  LOAD.ep=episodes.length;renderLoad();
   const withCover=episodes.filter(e=>e.cover).length;
   $('#loadStatus').textContent=episodes.length?`${episodes.length} Folgen erkannt, ${withCover} mit Cover.`:'Keine Audiodateien gefunden.';
   $('#listBox').hidden=!episodes.length;
@@ -1137,15 +1155,14 @@ let gToken=null,gTokenExp=0,tokenClient=null,driveImgs=[];
 {const t=store.get('hsd_gtok',null);if(t&&t.exp>Date.now()){gToken=t.t;gTokenExp=t.exp}}
 const tokenOk=()=>!!gToken&&Date.now()<gTokenExp;
 const driveMeta=new Map();
-const LOAD={list:false,ep:0,cov:{done:0,total:0},mus:{done:0,total:0}};
 function renderLoad(){
-  const busyCov=LOAD.cov.done<LOAD.cov.total,musLeft=LOAD.mus.done<LOAD.mus.total,waitMus=musLeft&&!tokenOk();
-  const busy=LOAD.list||busyCov||(musLeft&&!waitMus);
+  const busyCov=LOAD.cov.done<LOAD.cov.total,musLeft=LOAD.mus.done<LOAD.mus.total,waitMus=musLeft&&!tokenOk(),reading=LOAD.read.done<LOAD.read.total;
+  const busy=LOAD.list||reading||busyCov||(musLeft&&!waitMus);
   const b=$('#loadBtn');b.hidden=!(busy||waitMus);b.classList.toggle('wait',!busy&&waitMus);
   if(b.hidden){$('#loadPop').hidden=true;b.setAttribute('aria-expanded','false')}
   const row=(n,v,ok)=>`<div class="${ok?'ok':''}"><span>${n}</span><span>${v}</span></div>`;
   $('#loadPop').innerHTML=`<b>${busy?'Wird geladen …':'Fast fertig'}</b>`+
-    row('Folgen',LOAD.list?'Ordner wird gelesen …':`${LOAD.ep} bereit`,!LOAD.list)+
+    row('Folgen',LOAD.list?'Ordner wird gelesen …':reading?`Dateien lesen … ${LOAD.read.done} von ${LOAD.read.total}`:`${LOAD.ep} bereit`,!LOAD.list&&!reading)+
     (LOAD.cov.total?row('Cover',`${LOAD.cov.done} von ${LOAD.cov.total}`,!busyCov):'')+
     (LOAD.mus.total?row('Musik',waitMus?`${LOAD.mus.done} von ${LOAD.mus.total} · wartet auf Google-Anmeldung`:`${LOAD.mus.done} von ${LOAD.mus.total}`,!musLeft):'')+
     (waitMus?'<p class="muted" style="margin:8px 0 0;font-size:13px">Die Musik lädt, sobald du ein Spiel startest oder in den Einstellungen verbindest.</p>':'');
