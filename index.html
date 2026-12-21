@@ -216,6 +216,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="muted" style="margin-top:0">Spielt deine Hörspiele direkt aus deinem Drive-Ordner. Pro Runde wird nur ein Stück der Folge geladen, auf dem Gerät bleibt nichts gespeichert. Funktioniert nur auf deiner GitHub-Seite.</p>
   <div class="row"><button class="btn primary" id="driveBtn">Mit Google Drive verbinden</button><button class="btn" id="driveReload" hidden>Ordner neu einlesen</button><button class="btn" id="driveOff" hidden>Trennen</button></div>
   <p class="muted" id="driveStatus" aria-live="polite"></p>
+  <div id="driveFails" class="muted" hidden style="font-size:13px;margin:-4px 0 10px"></div>
   <div id="driveFolders"></div>
   <details><summary>Ordner und Zugang ändern</summary>
     <label class="muted" style="display:block;margin-top:6px">Ordner-ID oder Link zum Ordner<input id="driveFolder" autocomplete="off"></label>
@@ -1288,6 +1289,7 @@ async function driveInfo(f){
   const url=`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`;
   let r=await gfetch(url,{headers:{Range:'bytes=0-65535'}});
   if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
+  const crTotal=+(((r.headers.get('content-range')||'').match(/\/(\d+)$/)||[])[1]||0);
   let b=new Uint8Array(await r.arrayBuffer()),base=0;
   let id3=0;
   if(b[0]===0x49&&b[1]===0x44&&b[2]===0x33)id3=10+syncsafe(b,6)+((b[5]&0x10)?10:0);
@@ -1295,7 +1297,7 @@ async function driveInfo(f){
     r=await gfetch(url,{headers:{Range:`bytes=${id3}-${id3+16383}`}});
     b=new Uint8Array(await r.arrayBuffer());base=id3;
   }
-  const size=+f.size||0;
+  const size=+f.size||crTotal||0;
   let i=id3-base,info=null;
   const BR1=[0,32,40,48,56,64,80,96,112,128,160,192,224,256,320],BR2=[0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
   const SR={3:[44100,48000,32000],2:[22050,24000,16000],0:[11025,12000,8000]};
@@ -1309,8 +1311,11 @@ async function driveInfo(f){
     const tag=String.fromCharCode(...b.subarray(i,i+200));
     const xi=Math.max(tag.indexOf('Xing'),tag.indexOf('Info'));
     if(xi>0){const p=i+xi;const flags=(b[p+4]<<24|b[p+5]<<16|b[p+6]<<8|b[p+7])>>>0;if(flags&1){const frames=(b[p+8]<<24|b[p+9]<<16|b[p+10]<<8|b[p+11])>>>0;dur=frames*(ver===3?1152:576)/sr}}
-    if(!dur)dur=(size-start)*8/(kbps*1000);
-    info={start,bps:(size-start)/Math.max(1,dur),dur,size};
+    if(!dur&&size>start)dur=(size-start)*8/(kbps*1000);
+    let bps=size>start&&dur>0?(size-start)/dur:kbps*125;
+    if(!isFinite(bps)||bps<=0)bps=kbps*125;
+    if(!(dur>0))dur=size>start?(size-start)/bps:600;
+    info={start,bps,dur,size};
     break;
   }
   if(!info)throw new Error('kein MP3');
@@ -1334,7 +1339,8 @@ async function driveClip(c,tr,auto,offsetSec){
     if(hi<=lo){lo=0;hi=Math.max(0,d-60)}
     c.lo=lo;c.hi=hi;
     if(offsetSec==null)offsetSec=lo+Math.random()*(hi-lo);
-    const s=Math.floor(info.start+offsetSec*info.bps),e=Math.min(info.size-1,s+Math.ceil(85*info.bps));
+    let s=Math.floor(info.start+offsetSec*info.bps),e=s+Math.ceil(85*info.bps);
+    if(info.size){s=Math.max(info.start,Math.min(s,info.size-Math.ceil(20*info.bps)));s=Math.max(0,s);e=Math.min(info.size-1,e)}
     const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:{Range:`bytes=${s}-${e}`}});
     if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
     const blob=await r.blob();
@@ -1346,11 +1352,43 @@ async function driveClip(c,tr,auto,offsetSec){
     au.onloadedmetadata=()=>{c.offset=0.4;c.lastT=null;$('#playBtn').disabled=false;label();if(auto)play()};
   }catch(err){
     if(c!==S.cur)return;
+    if(err.message!=='auth'){
+      if(!c.retried){c.retried=true;driveMeta.delete(f.id);driveClip(c,tr,auto,c.lo||0);return}
+      logFail(f.name,err.message);
+      if((c.swaps||0)<5){swapEpisode(c,f.name);return}
+    }
     $('#playBtn').innerHTML=I('x');
     const msg=err.message==='auth'?'Verbindung zu Google abgelaufen. Bitte in den Einstellungen neu verbinden.':'Ausschnitt ließ sich nicht laden ('+err.message+').';
     $('#playBtn').setAttribute('aria-label',msg);$('#playBtn').title=msg;
     const d=document.createElement('div');d.textContent=msg;$('#hintOut').appendChild(d);
+    if(err.message!=='auth'&&!S.buzz){const b=document.createElement('button');b.className='btn';b.style.marginTop='8px';b.textContent='Anderes Hörspiel nehmen';b.onclick=()=>{S.cur.swaps=0;swapEpisode(S.cur)};$('#hintOut').appendChild(b)}
   }
+}
+/* Folge lässt sich nicht laden: merken und automatisch ein anderes Hörspiel nehmen */
+function logFail(name,why){
+  const L=store.get('hsd_failed',[]).filter(x=>x.name!==name);
+  L.unshift({name,why,d:Date.now()});store.set('hsd_failed',L.slice(0,30));renderFails();
+}
+function renderFails(){
+  const L=store.get('hsd_failed',[]),el=$('#driveFails');if(!el)return;
+  el.hidden=!L.length;
+  el.innerHTML=L.length?`<b>Zuletzt nicht ladbar (${L.length}):</b> ${L.slice(0,8).map(x=>esc(x.name)+' <span style="opacity:.7">('+esc(x.why)+')</span>').join(' · ')} <button class="btn" id="failClear" style="min-height:0;padding:4px 10px;font-size:12px;margin-left:6px">Liste leeren</button>`:'';
+}
+document.addEventListener('click',e=>{if(e.target.id==='failClear'){store.set('hsd_failed',[]);renderFails()}});
+function swapEpisode(c,failName){
+  let pool=episodes.filter(e=>e!==c.ep&&!S.used.has(e.key));
+  if(!pool.length)pool=episodes.filter(e=>e!==c.ep);
+  if(!pool.length)return;
+  const ep=pool[rand(pool.length)];S.used.add(ep.key);
+  S.cur={ep,hints:new Set(),longs:0,rerolls:0,listened:0,lastT:null,tStart:null,clipLen:c.clipLen,offset:0,revealed:false,pick:{},opts:{},swaps:(c.swaps||0)+1};
+  if(!S.buzz){
+    $('#timeTxt').textContent='0 s';$('#multTxt').textContent='Faktor 1,00';$('#barFill').style.width='0';$('#heardTxt').textContent='0 s';
+    renderAsk();
+    $('#hintOut').innerHTML='';
+    const d=document.createElement('div');d.textContent='Ein Hörspiel ließ sich nicht laden, darum kommt jetzt ein anderes.';$('#hintOut').appendChild(d);
+  }
+  prepareClip();
+  if(S.buzz)bzRender();
 }
 function driveSkip(c){
   const jump=45+Math.random()*75;
@@ -1393,6 +1431,7 @@ $('#driveFolder').addEventListener('change',e=>{
 });
 $('#driveClient').addEventListener('change',e=>{DRIVE.clientId=e.target.value.trim();tokenClient=null;saveDrive()});
 showDriveUI();
+renderFails();
 musicScene='home';
 if(DRIVE.on){
   const cached=store.get('hsd_dfiles',null);
@@ -1507,17 +1546,21 @@ function renderAsk(){
   // damit man nicht per Ausschlussverfahren das einzige passende Paar findet.
   const needC=on.c&&cfg.c==='wahl',needN=on.n&&cfg.n==='wahl';
   const seenT=new Set([norm(ep.t)]),seenN=new Set([ep.n]),seenC=new Set([ep.cover]);
-  const score=e=>(needC&&e.cover?2:0)+(needN&&e.n!=null?1:0);
+  const score=e=>(needC&&e.cover?2:0);
   const D=[];
   shuffle(episodes.filter(e=>e!==ep)).sort((a,b)=>score(b)-score(a)).forEach(e=>{
-    if(seenT.has(norm(e.t))||(e.n!=null&&seenN.has(e.n))||(e.cover&&seenC.has(e.cover)))return;
-    seenT.add(norm(e.t));if(e.n!=null)seenN.add(e.n);if(e.cover)seenC.add(e.cover);D.push(e);
+    if(seenT.has(norm(e.t))||(e.cover&&seenC.has(e.cover)))return;
+    seenT.add(norm(e.t));if(e.cover)seenC.add(e.cover);D.push(e);
   });
+  // Entdecker: Titel und Cover sind komplette Paare.
+  // Spurenleser: nur ein Teil sind Paare, 1–2 Titel und einige Cover passen zu keinem Gegenstück.
+  const P=S.mode==='fortgeschritten'?Math.min(K.t-1,3+rand(2)):K.t-1;
+  const paired=D.slice(0,P),unT=D.slice(P,P+(K.t-1-P)),restC=D.slice(P+(K.t-1-P)).filter(e=>e.cover);
   let html='';
   // Titel
   if(cfg.t==='frei')html+=`<label>Titel<input id="gTitle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Titel eintippen …"></label>`;
   else{
-    const otherT=D.slice(0,K.t-1).map(e=>e.t);
+    const otherT=[...paired,...unT].map(e=>e.t);
     c.opts.t=shuffle([ep.t,...otherT]);
     html+=`<div class="grp"><h4>Titel</h4><div class="opts t" data-k="t" style="grid-template-columns:repeat(${K.t>3?2:3},minmax(0,1fr))">${c.opts.t.map((t,i)=>`<button class="opt" data-i="${i}">${esc(t)}</button>`).join('')}</div></div>`;
   }
@@ -1526,8 +1569,6 @@ function renderAsk(){
     if(cfg.n==='frei')html+=`<label>Nummer<input id="gNum" type="number" inputmode="numeric" min="1" placeholder="z. B. 42"></label>`;
     else{
       const ns=new Set([ep.n]);let guard=0;
-      D.slice(0,K.t-1).forEach(e=>{if(e.n!=null&&ns.size<K.n)ns.add(e.n)});
-      D.forEach(e=>{if(e.n!=null&&ns.size<K.n)ns.add(e.n)});
       while(ns.size<K.n&&guard++<100){const x=ep.n+(rand(31)-15);if(x>=1)ns.add(x)}
       c.opts.n=shuffle([...ns]);
       html+=`<div class="grp"><h4>Nummer</h4><div class="opts" data-k="n" style="grid-template-columns:repeat(${Math.min(K.n,3)},minmax(0,1fr))">${c.opts.n.map((n,i)=>`<button class="opt" data-i="${i}">${n}</button>`).join('')}</div></div>`;
@@ -1536,7 +1577,7 @@ function renderAsk(){
   // Cover
   if(on.c){
     if(cfg.c==='wahl'){
-      const dc=D.filter(e=>e.cover);
+      const dc=[...paired.filter(e=>e.cover),...restC];
       c.opts.c=shuffle([ep,...(dc.length>=K.c-1?dc:[...dc,...others.filter(e=>!dc.includes(e))]).slice(0,K.c-1)]);
       html+=`<div class="grp"><h4>Cover</h4><div class="grid" id="covGrid" style="grid-template-columns:repeat(${K.c>4?4:3},minmax(0,1fr))">${covButtons(c.opts.c)}</div></div>`;
     }else{
