@@ -1503,11 +1503,21 @@ function renderAsk(){
   const others=shuffle(coverPool().filter(e=>e!==ep&&e.cover!==ep.cover));
   if(ep.cover&&opt.cats.c)on.c=cfg.c==='wahl'?others.length>=K.c-1:others.length>=1;
   c.on=on;
+  // Gemeinsame Auswahl: Titel, Nummern und Cover stammen von denselben Folgen,
+  // damit man nicht per Ausschlussverfahren das einzige passende Paar findet.
+  const needC=on.c&&cfg.c==='wahl',needN=on.n&&cfg.n==='wahl';
+  const seenT=new Set([norm(ep.t)]),seenN=new Set([ep.n]),seenC=new Set([ep.cover]);
+  const score=e=>(needC&&e.cover?2:0)+(needN&&e.n!=null?1:0);
+  const D=[];
+  shuffle(episodes.filter(e=>e!==ep)).sort((a,b)=>score(b)-score(a)).forEach(e=>{
+    if(seenT.has(norm(e.t))||(e.n!=null&&seenN.has(e.n))||(e.cover&&seenC.has(e.cover)))return;
+    seenT.add(norm(e.t));if(e.n!=null)seenN.add(e.n);if(e.cover)seenC.add(e.cover);D.push(e);
+  });
   let html='';
   // Titel
   if(cfg.t==='frei')html+=`<label>Titel<input id="gTitle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Titel eintippen …"></label>`;
   else{
-    const otherT=shuffle([...new Set(episodes.filter(e=>e!==ep&&norm(e.t)!==norm(ep.t)).map(e=>e.t))]).slice(0,K.t-1);
+    const otherT=D.slice(0,K.t-1).map(e=>e.t);
     c.opts.t=shuffle([ep.t,...otherT]);
     html+=`<div class="grp"><h4>Titel</h4><div class="opts t" data-k="t" style="grid-template-columns:repeat(${K.t>3?2:3},minmax(0,1fr))">${c.opts.t.map((t,i)=>`<button class="opt" data-i="${i}">${esc(t)}</button>`).join('')}</div></div>`;
   }
@@ -1516,6 +1526,8 @@ function renderAsk(){
     if(cfg.n==='frei')html+=`<label>Nummer<input id="gNum" type="number" inputmode="numeric" min="1" placeholder="z. B. 42"></label>`;
     else{
       const ns=new Set([ep.n]);let guard=0;
+      D.slice(0,K.t-1).forEach(e=>{if(e.n!=null&&ns.size<K.n)ns.add(e.n)});
+      D.forEach(e=>{if(e.n!=null&&ns.size<K.n)ns.add(e.n)});
       while(ns.size<K.n&&guard++<100){const x=ep.n+(rand(31)-15);if(x>=1)ns.add(x)}
       c.opts.n=shuffle([...ns]);
       html+=`<div class="grp"><h4>Nummer</h4><div class="opts" data-k="n" style="grid-template-columns:repeat(${Math.min(K.n,3)},minmax(0,1fr))">${c.opts.n.map((n,i)=>`<button class="opt" data-i="${i}">${n}</button>`).join('')}</div></div>`;
@@ -1524,7 +1536,8 @@ function renderAsk(){
   // Cover
   if(on.c){
     if(cfg.c==='wahl'){
-      c.opts.c=shuffle([ep,...others.slice(0,K.c-1)]);
+      const dc=D.filter(e=>e.cover);
+      c.opts.c=shuffle([ep,...(dc.length>=K.c-1?dc:[...dc,...others.filter(e=>!dc.includes(e))]).slice(0,K.c-1)]);
       html+=`<div class="grp"><h4>Cover</h4><div class="grid" id="covGrid" style="grid-template-columns:repeat(${K.c>4?4:3},minmax(0,1fr))">${covButtons(c.opts.c)}</div></div>`;
     }else{
       const want=opt.covers||9999;
