@@ -217,6 +217,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <div class="row"><button class="btn primary" id="driveBtn">Mit Google Drive verbinden</button><button class="btn" id="driveReload" hidden>Ordner neu einlesen</button><button class="btn" id="driveOff" hidden>Trennen</button></div>
   <p class="muted" id="driveStatus" aria-live="polite"></p>
   <div id="driveFails" class="muted" hidden style="font-size:13px;margin:-4px 0 10px"></div>
+  <p class="muted" style="font-size:13px;margin:0 0 10px"><span id="bcInfo">Cover und Musik werden auf diesem Gerät zwischengespeichert.</span> <button class="btn" id="bcClear" style="min-height:0;padding:4px 10px;font-size:12px;margin-left:4px">Zwischenspeicher leeren</button></p>
   <div id="driveFolders"></div>
   <details><summary>Ordner und Zugang ändern</summary>
     <label class="muted" style="display:block;margin-top:6px">Ordner-ID oder Link zum Ordner<input id="driveFolder" autocomplete="off"></label>
@@ -888,14 +889,16 @@ function musicSetup(list){
 function musicPreload(){
   const fs=[...new Set(Object.values(MUSIC).filter(Boolean))];
   LOAD.mus={done:fs.filter(f=>musicUrls.has(f.id)&&musicUrls.get(f.id).done).length,total:fs.length};renderLoad();
-  fs.forEach(f=>{if(!f.file&&!tokenOk())return;musicUrl(f).then(u=>{if(u){LOAD.mus.done=Math.min(LOAD.mus.total,LOAD.mus.done+1);renderLoad()}})});
+  fs.forEach(f=>{musicUrl(f).then(u=>{if(u){LOAD.mus.done=Math.min(LOAD.mus.total,LOAD.mus.done+1);renderLoad()}})});
 }
 function musicIcon(){$('#musicWave').toggleAttribute('hidden',!musicOn);$('#musicOff').toggleAttribute('hidden',musicOn);$('#musicBtn').setAttribute('aria-label',musicOn?'Musik aus':'Musik an')}
 async function musicUrl(f){
   if(musicUrls.has(f.id))return musicUrls.get(f.id);
   if(f.file){const pr=Promise.resolve(URL.createObjectURL(f.file));pr.done=true;musicUrls.set(f.id,pr);return pr}
+  const hit=await BC.get('m:'+f.id);
+  if(hit){const pr=Promise.resolve(URL.createObjectURL(hit));pr.done=true;musicUrls.set(f.id,pr);return pr}
   if(!tokenOk())return null;
-  const pr=gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`).then(r=>r.ok?r.blob():null).then(b=>b?URL.createObjectURL(b):null).catch(()=>null);
+  const pr=gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`).then(r=>r.ok?r.blob():null).then(b=>{if(b)BC.set('m:'+f.id,b);return b?URL.createObjectURL(b):null}).catch(()=>null);
   musicUrls.set(f.id,pr);const u=await pr;if(!u)musicUrls.delete(f.id);else pr.done=true;return u;
 }
 async function setMusic(scene,force){
@@ -985,6 +988,23 @@ function parseLabel(s){
 }
 
 /* Speichern im Browser */
+/* Dauerhafter Zwischenspeicher für Drive-Cover und -Musik (bleibt nach Neustart, unabhängig von der Anmeldung) */
+const BC={
+  db:null,
+  open(){
+    if(this.db)return Promise.resolve(this.db);
+    return new Promise((res,rej)=>{
+      const r=indexedDB.open('hsd_cache',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('blobs');
+      r.onsuccess=()=>{this.db=r.result;res(r.result)};r.onerror=()=>rej(r.error);
+    });
+  },
+  async get(k){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('blobs').objectStore('blobs').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
+  async set(k,b){try{const db=await this.open();await new Promise(res=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').put(b,k);t.oncomplete=res;t.onerror=res;t.onabort=res})}catch(e){}},
+  async clear(){try{const db=await this.open();await new Promise(res=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').clear();t.oncomplete=res;t.onerror=res})}catch(e){}},
+  async count(){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('blobs').objectStore('blobs').count();q.onsuccess=()=>res(q.result);q.onerror=()=>res(0)})}catch(e){return 0}}
+};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 const DB={
   db:null,
   open(){
@@ -1266,13 +1286,16 @@ function afterLogin(){
   if(musicScene)setMusic(musicScene,true);
 }
 async function driveImage(f){
+  const hit=await BC.get('c:'+f.id);
+  if(hit)return URL.createObjectURL(hit);
   if(f.thumbnailLink){
-    try{const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s400'));if(r.ok){const b=await r.blob();if(b.size>200)return URL.createObjectURL(b)}}catch(e){}
+    try{const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s400'));if(r.ok){const b=await r.blob();if(b.size>200){BC.set('c:'+f.id,b);return URL.createObjectURL(b)}}}catch(e){}
   }
   if(!tokenOk())throw new Error('Bild');
   const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
   if(!r.ok)throw new Error('Bild');
-  return URL.createObjectURL(await r.blob());
+  const b=await r.blob();BC.set('c:'+f.id,b);
+  return URL.createObjectURL(b);
 }
 async function driveCovers(){
   if(driveCovers.busy)return;driveCovers.busy=true;
@@ -1386,6 +1409,9 @@ function renderFails(){
   el.hidden=!L.length;
   el.innerHTML=L.length?`<b>Zuletzt nicht ladbar (${L.length}):</b> ${L.slice(0,8).map(x=>esc(x.name)+' <span style="opacity:.7">('+esc(x.why)+')</span>').join(' · ')} <button class="btn" id="failClear" style="min-height:0;padding:4px 10px;font-size:12px;margin-left:6px">Liste leeren</button>`:'';
 }
+async function bcInfo(){const n=await BC.count();$('#bcInfo').textContent=n?`${n} Cover und Musikstücke sind auf diesem Gerät zwischengespeichert.`:'Cover und Musik werden auf diesem Gerät zwischengespeichert.'}
+$('#bcClear').addEventListener('click',async()=>{await BC.clear();bcInfo()});
+bcInfo();
 document.addEventListener('click',e=>{if(e.target.id==='failClear'){store.set('hsd_failed',[]);renderFails()}});
 function swapEpisode(c,failName){
   let pool=episodes.filter(e=>e!==c.ep&&!S.used.has(e.key));
