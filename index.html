@@ -258,7 +258,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
   <div class="sep"></div>
   <h3 class="sh">So funktioniert's</h3>
-  <button class="btn" id="helpOpen2" style="width:100%"><img class="ii" src="ic/n0_05.webp" alt=""> Erklärung anzeigen</button>
+  <button class="btn" id="helpOpen2" style="width:100%"><img class="ii" src="ic/btn_hilfe.webp" alt=""> Erklärung anzeigen</button>
 </section>
 
 <style>
@@ -473,15 +473,15 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
   <div class="gtop"><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="lvc" id="modeInfo"></span><span class="pill" id="roundInfo"></span><span class="pill"><img class="ii" src="ic/n1_05.webp" alt=""><span id="timeTxt">0 s</span></span><span id="multTxt" hidden></span></div><div id="turnInfo" class="turn" hidden></div><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="pill"><img class="ii" src="ic/r4_09.webp" alt=""><span id="scoreInfo"></span></span><button id="quitBtn" class="btn" aria-label="Spiel beenden" title="Spiel beenden"><img src="ic/n0_00.webp" alt=""></button></div><div class="dots" id="dots"></div></div>
   <button id="deck" aria-label="Ausschnitt abspielen oder anhalten"><span class="sheen"><i></i></span></button>
   <div class="gbody">
-  <div class="playrow"><span class="pill" id="heardTxt" aria-label="Gehört">0 s</span><button id="playBtn" class="ibtn" aria-label="Abspielen" disabled><img class="ii" src="ic/n1_01.webp" alt=""></button><button id="restartBtn" class="btn" aria-label="Von vorn"><img class="ii" src="ic/n1_04.webp" alt=""></button></div>
+  <div class="playrow"><span class="pill" id="heardTxt" aria-label="Gehört">0 s</span><button id="playBtn" class="ibtn" aria-label="Abspielen" disabled><img class="ii" src="ic/btn_play.webp" alt=""></button><button id="restartBtn" class="btn" aria-label="Von vorn"><img class="ii" src="ic/btn_vorne.webp" alt=""></button></div>
   <div class="bar"><div id="barFill"></div></div>
   <div id="skipRow">
     <div class="ctl" style="margin-top:12px">
-      <button id="skipBtn" class="ibtn" aria-label="Nur Musik, überspringen"><img class="ii" src="ic/n1_02.webp" alt=""></button>
-      <button id="rerollBtn" class="ibtn" aria-label="Anderer Ausschnitt"><img class="ii" src="ic/n1_03.webp" alt=""></button>
-      <button id="longBtn" class="ibtn" aria-label="20 Sekunden länger hören"><img class="ii" src="ic/n1_05.webp" alt=""><span class="badge" id="longBadge">2</span></button>
-      <button id="fiftyBtn" class="ibtn" aria-label="50:50, die Hälfte der Antworten fällt weg" title="50:50" hidden><img class="ii" src="ic/n1_08.webp" alt=""></button>
-      <button id="helpBtn" class="ibtn" aria-label="Hilfe"><img class="ii" src="ic/n0_05.webp" alt=""></button>
+      <button id="skipBtn" class="ibtn" aria-label="Nur Musik, überspringen"><img class="ii" src="ic/btn_musik.webp" alt=""></button>
+      <button id="rerollBtn" class="ibtn" aria-label="Anderer Ausschnitt"><img class="ii" src="ic/btn_ausschnitt.webp" alt=""></button>
+      <button id="longBtn" class="ibtn" aria-label="20 Sekunden länger hören"><img class="ii" src="ic/btn_plus20.webp" alt=""><span class="badge" id="longBadge">2</span></button>
+      <button id="fiftyBtn" class="ibtn" aria-label="50:50, die Hälfte der Antworten fällt weg" title="50:50" hidden><img class="ii" src="ic/btn_5050.webp" alt=""></button>
+      <button id="helpBtn" class="ibtn" aria-label="Hilfe"><img class="ii" src="ic/btn_hilfe.webp" alt=""></button>
     </div>
     <div class="ilbl" hidden><span>Nur Musik</span><span>Anderer</span><span>+20 Sek.</span><span id="fiftyLbl" hidden>50:50</span><span>Hilfe</span></div>
   </div>
@@ -548,7 +548,7 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
     </button>
   </div>
   <div id="bzCtrl" class="row" style="justify-content:center;gap:10px;margin-top:6px">
-    <button id="bzSkip" class="btn" aria-label="Nur Musik, überspringen"><img class="ii" src="ic/n1_02.webp" alt=""> Nur Musik</button>
+    <button id="bzSkip" class="btn" aria-label="Nur Musik, überspringen"><img class="ii" src="ic/btn_musik.webp" alt=""> Nur Musik</button>
     <button id="bzGiveUp" class="btn">Keiner weiß es</button>
   </div>
   <div id="bzSol" hidden></div>
@@ -569,10 +569,10 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
     <h2 id="helpTitle" style="font-size:22px;margin-bottom:12px">So funktioniert's</h2>
     <div class="help-list">
       <div><span class="ib" style="width:46px;height:46px"><svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="10" fill="#140d30"/><circle cx="12" cy="12" r="4" fill="#ff6fae"/></svg></span><span>Platte antippen: abspielen oder anhalten</span></div>
-      <div><span class="ib"><img class="ii" src="ic/n1_02.webp" alt=""></span><span><b>Nur Musik?</b> Springt an eine andere Stelle. Kostenlos, die Zeit startet neu.</span></div>
-      <div><span class="ib"><img class="ii" src="ic/n1_03.webp" alt=""></span><span><b>Anderer Ausschnitt</b> aus der Folge. Kostet 0,1 vom Faktor.</span></div>
-      <div><span class="ib"><img class="ii" src="ic/n1_05.webp" alt=""></span><span><b>20 Sek. länger</b>, bis zu zweimal. Kostet je 0,15.</span></div>
-      <div><span class="ib"><img class="ii" src="ic/n1_08.webp" alt=""></span><span><b>50:50</b> (Entdecker und Spurenleser): Die Hälfte der Antworten fällt weg. Kostet 0,15, einmal pro Runde.</span></div>
+      <div><span class="ib"><img class="ii" src="ic/btn_musik.webp" alt=""></span><span><b>Nur Musik?</b> Springt an eine andere Stelle. Kostenlos, die Zeit startet neu.</span></div>
+      <div><span class="ib"><img class="ii" src="ic/btn_ausschnitt.webp" alt=""></span><span><b>Anderer Ausschnitt</b> aus der Folge. Kostet 0,1 vom Faktor.</span></div>
+      <div><span class="ib"><img class="ii" src="ic/btn_plus20.webp" alt=""></span><span><b>20 Sek. länger</b>, bis zu zweimal. Kostet je 0,15.</span></div>
+      <div><span class="ib"><img class="ii" src="ic/btn_5050.webp" alt=""></span><span><b>50:50</b> (Entdecker und Spurenleser): Die Hälfte der Antworten fällt weg. Kostet 0,15, einmal pro Runde.</span></div>
       <div><span class="ib" id="helpBadge" style="background:none;border:0;width:auto"></span><span><b>Serien</b>: <img class="ii" src="ic/n0_08.webp" alt=""> Titel, <img class="ii" src="ic/r4_15.webp" alt=""> Nummer, <img class="ii" src="ic/n0_12.webp" alt=""> Cover. Das Feld wird Bronze ab 3, Silber ab 5, Gold ab 10 richtig in Folge. Antippen zeigt, welche Serie es ist.</span></div>
       <div><span class="ib"><img class="ii" src="ic/n1_05.webp" alt=""></span><span><b>Wenig hören lohnt sich:</b> Je kürzer du zuhörst, desto mehr Punkte. Wer sehr lange überlegt, verliert ein bisschen.</span></div>
     </div>
@@ -629,7 +629,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const fmt=x=>x.toFixed(2).replace('.',',');
 const au=$('#au');
-const ICM={"music": "n0_01", "gear": "n0_03", "help": "n0_05", "info": "n1_06", "shuffle": "n1_03", "refresh": "n1_04", "play": "n1_01", "pause": "n4_01", "skip": "n1_02", "headphones": "n3_00", "clock": "n1_05", "clockplus": "n1_05", "crown": "n0_09", "trophy": "n0_11", "star": "n0_08", "party": "r4_11", "diamond": "r4_09", "photo": "n3_19", "users": "n2_11", "user-plus": "n0_02", "check": "n1_09", "x": "n1_10", "plus": "n1_07", "bars": "n0_07", "medal": "n0_12", "coin": "r4_15", "restart": "n1_04", "arrow": "n1_02"};
+const ICM={"music": "n0_01", "gear": "n0_03", "help": "btn_hilfe", "info": "n1_06", "shuffle": "btn_ausschnitt", "refresh": "n1_04", "play": "btn_play", "pause": "btn_pause", "skip": "btn_musik", "headphones": "n3_00", "clock": "n1_05", "clockplus": "btn_plus20", "crown": "n0_09", "trophy": "n0_11", "star": "n0_08", "party": "r4_11", "diamond": "r4_09", "photo": "n3_19", "users": "n2_11", "user-plus": "n0_02", "check": "n1_09", "x": "n1_10", "plus": "n1_07", "bars": "n0_07", "medal": "n0_12", "coin": "r4_15", "restart": "n1_04", "arrow": "n1_02"};
 const I=n=>ICM[n]?`<img class="ii" src="ic/${ICM[n]}.webp" alt="">`:`<svg class="i"><use href="#i-${n}"/></svg>`;
 /* Serien-Feld: Icon je Kategorie, Stufe als farbiges Feld, Bezeichnung als Pop-up */
 const SKICON={t:'n0_08',n:'r4_15',c:'n0_12'};
@@ -1157,16 +1157,16 @@ let gToken=null,gTokenExp=0,tokenClient=null,driveImgs=[];
 const tokenOk=()=>!!gToken&&Date.now()<gTokenExp;
 const driveMeta=new Map();
 function renderLoad(){
-  const busyCov=LOAD.cov.done<LOAD.cov.total,musLeft=LOAD.mus.done<LOAD.mus.total,waitMus=musLeft&&!tokenOk(),reading=LOAD.read.done<LOAD.read.total;
+  const covWait=!!LOAD.cov.fail&&LOAD.cov.done+LOAD.cov.fail>=LOAD.cov.total,busyCov=LOAD.cov.done<LOAD.cov.total&&!covWait,musLeft=LOAD.mus.done<LOAD.mus.total,waitMus=musLeft&&!tokenOk(),reading=LOAD.read.done<LOAD.read.total;
   const busy=LOAD.list||reading||busyCov||(musLeft&&!waitMus);
-  const b=$('#loadBtn');b.hidden=!(busy||waitMus);b.classList.toggle('wait',!busy&&waitMus);
+  const b=$('#loadBtn');b.hidden=!(busy||waitMus||covWait);b.classList.toggle('wait',!busy&&(waitMus||covWait));
   if(b.hidden){$('#loadPop').hidden=true;b.setAttribute('aria-expanded','false')}
   const row=(n,v,ok)=>`<div class="${ok?'ok':''}"><span>${n}</span><span>${v}</span></div>`;
   $('#loadPop').innerHTML=`<b>${busy?'Wird geladen …':'Fast fertig'}</b>`+
     row('Folgen',LOAD.list?'Ordner wird gelesen …':reading?`Dateien lesen … ${LOAD.read.done} von ${LOAD.read.total}`:`${LOAD.ep} bereit`,!LOAD.list&&!reading)+
-    (LOAD.cov.total?row('Cover',`${LOAD.cov.done} von ${LOAD.cov.total}`,!busyCov):'')+
+    (LOAD.cov.total?row('Cover',covWait?`${LOAD.cov.done} von ${LOAD.cov.total} · ${tokenOk()?'einige fehlen':'wartet auf Google-Anmeldung'}`:`${LOAD.cov.done} von ${LOAD.cov.total}`,!busyCov&&!covWait):'')+
     (LOAD.mus.total?row('Musik',waitMus?`${LOAD.mus.done} von ${LOAD.mus.total} · wartet auf Google-Anmeldung`:`${LOAD.mus.done} von ${LOAD.mus.total}`,!musLeft):'')+
-    (waitMus?'<p class="muted" style="margin:8px 0 0;font-size:13px">Die Musik lädt, sobald du ein Spiel startest oder in den Einstellungen verbindest.</p>':'');
+    ((waitMus||(covWait&&!tokenOk()))?'<p class="muted" style="margin:8px 0 0;font-size:13px">Fehlendes lädt automatisch nach, sobald du dich neu anmeldest, also beim nächsten Spielstart oder über „Verbinden“ in den Einstellungen.</p>':'');
 }
 $('#loadBtn').addEventListener('click',e=>{e.stopPropagation();const p=$('#loadPop');p.hidden=!p.hidden;$('#loadBtn').setAttribute('aria-expanded',String(!p.hidden));renderLoad()});
 document.addEventListener('click',e=>{if(!$('#loadPop').hidden&&!e.target.closest('#loadPop')){$('#loadPop').hidden=true;$('#loadBtn').setAttribute('aria-expanded','false')}});
@@ -1187,7 +1187,7 @@ async function driveConnect(){
       if(r.error){driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
       gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;
       store.set('hsd_gtok',{t:gToken,exp:gTokenExp});res(true);
-      setTimeout(()=>{if(musicScene)setMusic(musicScene,true);musicPreload()},0);
+      setTimeout(afterLogin,0);
     };
     tokenClient.error_callback=e=>{driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
     tokenClient.requestAccessToken({prompt:''});
@@ -1257,6 +1257,14 @@ async function driveBuild(){
   await driveCovers();
   driveStatus(`Verbunden: ${episodes.length} Folgen, ${episodes.filter(e=>e.cover).length} mit Cover. (${DRIVE.diag})`);
 }
+// Nach jeder (neuen) Google-Anmeldung: fehlende Cover und Musik automatisch nachladen
+function afterLogin(){
+  const inGame=!$('#game').hidden||!$('#buzz').hidden;
+  if(LOAD.list)return;                       // Ordner wird ohnehin gerade neu gelesen
+  if(!inGame&&DRIVE.on&&DRIVE.folder){driveLoad();return}   // Liste mit frischen Bild-Links neu holen
+  driveCovers();musicPreload();
+  if(musicScene)setMusic(musicScene,true);
+}
 async function driveImage(f){
   if(f.thumbnailLink){
     try{const r=await fetch(f.thumbnailLink.replace(/=s\d+$/,'=s400'));if(r.ok){const b=await r.blob();if(b.size>200)return URL.createObjectURL(b)}}catch(e){}
@@ -1267,21 +1275,25 @@ async function driveImage(f){
   return URL.createObjectURL(await r.blob());
 }
 async function driveCovers(){
+  if(driveCovers.busy)return;driveCovers.busy=true;
+  try{
   const byNum=new Map();
   for(const f of driveImgs){const m=f.name.replace(/die drei \?\?\?/i,'').match(/(\d{1,3})/);if(m&&!byNum.has(+m[1]))byNum.set(+m[1],f)}
+  LOAD.cov.fail=0;
   const jobs=episodes.filter(e=>!e.g.cover&&e.n!=null&&byNum.has(e.n)).map(e=>[e,byNum.get(e.n)]);
-  let done=0;const total=jobs.length;
+  let done=0,failed=0;const total=jobs.length;
   LOAD.ep=episodes.length;LOAD.cov={done:episodes.filter(e=>e.cover).length,total:episodes.filter(e=>e.cover).length+total};renderLoad();
   const worker=async()=>{
     while(jobs.length){
       const [e,f]=jobs.shift();
-      try{e.g.cover=await driveImage(f)}catch(err){}
+      try{e.g.cover=await driveImage(f)}catch(err){failed++}
       done++;LOAD.cov.done++;renderLoad();if(done%10===0){driveStatus(`Cover werden geladen … ${done} von ${total}`)}
       if(done%25===0)rebuild();
     }
   };
   await Promise.all([worker(),worker(),worker(),worker()]);
-  rebuild();LOAD.ep=episodes.length;LOAD.cov.done=LOAD.cov.total;renderLoad();
+  rebuild();LOAD.ep=episodes.length;LOAD.cov.done=LOAD.cov.total-failed;LOAD.cov.fail=failed;renderLoad();
+  }finally{driveCovers.busy=false}
 }
 /* MP3-Kopf lesen: wo die Musik beginnt, wie viele Bytes pro Sekunde, wie lang */
 async function driveInfo(f){
