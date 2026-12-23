@@ -470,7 +470,7 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
 </style>
 <section id="game" class="card" hidden>
   <div id="zzz" aria-hidden="true"><i>z</i><i>z</i><i>Z</i></div>
-  <div class="gtop"><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="lvc" id="modeInfo"></span><span class="pill" id="roundInfo"></span><span class="pill"><img class="ii" src="ic/n1_05.webp" alt=""><span id="timeTxt">0 s</span></span><span id="multTxt" hidden></span></div><div id="turnInfo" class="turn" hidden></div><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="pill"><img class="ii" src="ic/r4_09.webp" alt=""><span id="scoreInfo"></span></span><button id="quitBtn" class="btn" aria-label="Spiel beenden" title="Spiel beenden"><img src="ic/n0_00.webp" alt=""></button></div><div class="dots" id="dots"></div></div>
+  <div class="gtop"><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="lvc" id="modeInfo"></span><span class="pill" id="roundInfo"></span><span class="pill"><img class="ii" src="ic/btn_uhr.webp" alt=""><span id="timeTxt">0 s</span></span><span id="multTxt" hidden></span></div><div id="turnInfo" class="turn" hidden></div><div class="row" style="flex-wrap:nowrap;gap:6px"><span class="pill"><img class="ii" src="ic/r4_09.webp" alt=""><span id="scoreInfo"></span></span><button id="quitBtn" class="btn" aria-label="Spiel beenden" title="Spiel beenden"><img src="ic/n0_00.webp" alt=""></button></div><div class="dots" id="dots"></div></div>
   <button id="deck" aria-label="Ausschnitt abspielen oder anhalten"><span class="sheen"><i></i></span></button>
   <div class="gbody">
   <div class="playrow"><span class="pill" id="heardTxt" aria-label="Gehört">0 s</span><button id="playBtn" class="ibtn" aria-label="Abspielen" disabled><img class="ii" src="ic/btn_play.webp" alt=""></button><button id="restartBtn" class="btn" aria-label="Von vorn"><img class="ii" src="ic/btn_vorne.webp" alt=""></button></div>
@@ -559,7 +559,7 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
   <div id="finalPts">0</div>
   <p id="finalTxt" class="muted"></p>
   <div id="finalStats" class="stats"></div>
-  <button id="againBtn" class="btn primary big" style="margin:14px 0"><img class="ii" src="ic/n1_04.webp" alt=""> Zurück zum Start</button>
+  <button id="againBtn" class="btn primary big" style="margin:14px 0"><img class="ii" src="ic/btn_runden.webp" alt=""> Zurück zum Start</button>
   <div id="finalList" class="rlist"></div>
 </section>
 </div>
@@ -574,7 +574,7 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
       <div><span class="ib"><img class="ii" src="ic/btn_plus20.webp" alt=""></span><span><b>20 Sek. länger</b>, bis zu zweimal. Kostet je 0,15.</span></div>
       <div><span class="ib"><img class="ii" src="ic/btn_5050.webp" alt=""></span><span><b>50:50</b> (Entdecker und Spurenleser): Die Hälfte der Antworten fällt weg. Kostet 0,15, einmal pro Runde.</span></div>
       <div><span class="ib" id="helpBadge" style="background:none;border:0;width:auto"></span><span><b>Serien</b>: <img class="ii" src="ic/n0_08.webp" alt=""> Titel, <img class="ii" src="ic/r4_15.webp" alt=""> Nummer, <img class="ii" src="ic/n0_12.webp" alt=""> Cover. Das Feld wird Bronze ab 3, Silber ab 5, Gold ab 10 richtig in Folge. Antippen zeigt, welche Serie es ist.</span></div>
-      <div><span class="ib"><img class="ii" src="ic/n1_05.webp" alt=""></span><span><b>Wenig hören lohnt sich:</b> Je kürzer du zuhörst, desto mehr Punkte. Wer sehr lange überlegt, verliert ein bisschen.</span></div>
+      <div><span class="ib"><img class="ii" src="ic/btn_uhr.webp" alt=""></span><span><b>Wenig hören lohnt sich:</b> Je kürzer du zuhörst, desto mehr Punkte. Wer sehr lange überlegt, verliert ein bisschen.</span></div>
     </div>
     <button class="btn primary big" id="helpClose" style="margin-top:16px">Verstanden</button>
   </div>
@@ -629,7 +629,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a
 const tick=()=>new Promise(r=>setTimeout(r,0));
 const fmt=x=>x.toFixed(2).replace('.',',');
 const au=$('#au');
-const ICM={"music": "n0_01", "gear": "n0_03", "help": "btn_hilfe", "info": "n1_06", "shuffle": "btn_ausschnitt", "refresh": "n1_04", "play": "btn_play", "pause": "btn_pause", "skip": "btn_musik", "headphones": "n3_00", "clock": "n1_05", "clockplus": "btn_plus20", "crown": "n0_09", "trophy": "n0_11", "star": "n0_08", "party": "r4_11", "diamond": "r4_09", "photo": "n3_19", "users": "n2_11", "user-plus": "n0_02", "check": "n1_09", "x": "n1_10", "plus": "n1_07", "bars": "n0_07", "medal": "n0_12", "coin": "r4_15", "restart": "n1_04", "arrow": "n1_02"};
+const ICM={"music": "n0_01", "gear": "n0_03", "help": "btn_hilfe", "info": "n1_06", "shuffle": "btn_ausschnitt", "refresh": "btn_runden", "play": "btn_play", "pause": "btn_pause", "skip": "btn_musik", "headphones": "n3_00", "clock": "btn_uhr", "clockplus": "btn_plus20", "crown": "n0_09", "trophy": "n0_11", "star": "n0_08", "party": "r4_11", "diamond": "r4_09", "photo": "n3_19", "users": "n2_11", "user-plus": "n0_02", "check": "n1_09", "x": "n1_10", "plus": "n1_07", "bars": "n0_07", "medal": "n0_12", "coin": "r4_15", "restart": "n1_04", "arrow": "n1_02"};
 const I=n=>ICM[n]?`<img class="ii" src="ic/${ICM[n]}.webp" alt="">`:`<svg class="i"><use href="#i-${n}"/></svg>`;
 /* Serien-Feld: Icon je Kategorie, Stufe als farbiges Feld, Bezeichnung als Pop-up */
 const SKICON={t:'n0_08',n:'r4_15',c:'n0_12'};
