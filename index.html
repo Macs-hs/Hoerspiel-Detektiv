@@ -220,6 +220,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <p class="muted" id="driveStatus" aria-live="polite"></p>
   <div id="driveFails" class="muted" hidden style="font-size:13px;margin:-4px 0 10px"></div>
   <p class="muted" style="font-size:13px;margin:0 0 10px"><span id="bcInfo">Cover und Musik werden auf diesem Gerät zwischengespeichert.</span> <button class="btn" id="bcClear" style="min-height:0;padding:4px 10px;font-size:12px;margin-left:4px">Zwischenspeicher leeren</button></p>
+  <label class="sw"><input type="checkbox" id="autoChk"> <span><b>Beim Öffnen automatisch anmelden</b><br><span class="muted">Erneuert die Google-Anmeldung gleich beim Start. Blockiert Chrome das Fenster, erlaube Pop-ups für diese Seite. Sonst passiert es beim ersten Tippen auf der Startseite.</span></span></label>
   <div id="driveFolders"></div>
   <details><summary>Ordner und Zugang ändern</summary>
     <label class="muted" style="display:block;margin-top:6px">Ordner-ID oder Link zum Ordner<input id="driveFolder" autocomplete="off"></label>
@@ -1207,22 +1208,39 @@ function loadGis(){
     document.head.appendChild(sc);
   });
 }
-async function driveConnect(){
+/* Mehrere Auslöser kurz hintereinander (Start der App, Tipp auf „Los geht's“) teilen sich eine Anmeldung. */
+let conRun=null,conAt=0;
+function driveConnect(auto=false){
+  if(conRun&&Date.now()-conAt<10000)return conRun;
+  conAt=Date.now();
+  const run=conRun=driveAsk(auto).finally(()=>{if(conRun===run)conRun=null});
+  return run;
+}
+// Konto merken, damit Google beim Erneuern die Kontoauswahl überspringt
+async function driveHint(){
+  try{
+    const r=await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+gToken}});
+    const m=r.ok&&(await r.json()).user?.emailAddress;
+    if(m&&DRIVE.on)store.set('hsd_ghint',m);
+  }catch(e){}
+}
+async function driveAsk(auto){
   try{await loadGis()}catch(e){driveStatus('Die Google-Anmeldung lässt sich hier nicht laden. Das klappt nur auf deiner GitHub-Seite.');return false}
   if(!tokenClient)tokenClient=google.accounts.oauth2.initTokenClient({client_id:DRIVE.clientId,scope:'https://www.googleapis.com/auth/drive.readonly',callback:()=>{}});
   return new Promise(res=>{
     tokenClient.callback=r=>{
-      if(r.error){driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
+      if(r.error){if(!auto)driveStatus('Anmeldung nicht geklappt: '+r.error);res(false);return}
       gToken=r.access_token;gTokenExp=Date.now()+((r.expires_in||3600)-60)*1000;
-      store.set('hsd_gtok',{t:gToken,exp:gTokenExp});res(true);
-      setTimeout(afterLogin,0);
+      store.set('hsd_gtok',{t:gToken,exp:gTokenExp});store.set('hsd_gblock',0);res(true);
+      setTimeout(()=>afterLogin(auto),0);driveHint();
     };
-    tokenClient.error_callback=e=>{driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
-    tokenClient.requestAccessToken({prompt:''});
+    tokenClient.error_callback=e=>{if(auto){res(e&&e.type==='popup_failed_to_open'?'blocked':false);return}driveStatus(e&&e.type==='popup_failed_to_open'?'Das Anmeldefenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.':'Anmeldung abgebrochen.');res(false)};
+    const hint=store.get('hsd_ghint','');
+    tokenClient.requestAccessToken(hint?{prompt:'',login_hint:hint}:{prompt:''});
   });
 }
 async function gfetch(url,opt={}){
-  if(!gToken||Date.now()>gTokenExp){const ok=await driveConnect();if(!ok)throw new Error('auth')}
+  if(!gToken||Date.now()>gTokenExp){const ok=await driveConnect();if(ok!==true)throw new Error('auth')}
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+gToken}});
   if(r.status===401){gToken=null;throw new Error('auth')}
   return r;
@@ -1286,10 +1304,10 @@ async function driveBuild(){
   driveStatus(`Verbunden: ${episodes.length} Folgen, ${episodes.filter(e=>e.cover).length} mit Cover. (${DRIVE.diag})`);
 }
 // Nach jeder (neuen) Google-Anmeldung: fehlende Cover und Musik automatisch nachladen
-function afterLogin(){
+function afterLogin(auto){
   const inGame=!$('#game').hidden||!$('#buzz').hidden;
   if(LOAD.list)return;                       // Ordner wird ohnehin gerade neu gelesen
-  if(!inGame&&DRIVE.on&&DRIVE.folder){driveLoad();return}   // Liste mit frischen Bild-Links neu holen
+  if(!inGame&&DRIVE.on&&DRIVE.folder&&!(auto&&episodes.length)){driveLoad();return}   // Liste mit frischen Bild-Links neu holen
   driveCovers();musicPreload();
   if(musicScene)setMusic(musicScene,true);
 }
@@ -1456,7 +1474,7 @@ async function driveStart(){
   DRIVE.on=true;saveDrive();
   const ok=await driveConnect();
   showDriveUI();
-  if(ok)await driveLoad();
+  if(ok===true)await driveLoad();
 }
 $('#driveBtn').addEventListener('click',driveStart);
 $('#driveHomeBtn').addEventListener('click',driveStart);
@@ -1469,7 +1487,7 @@ $('#driveFolders').addEventListener('change',e=>{
 $('#driveOff').addEventListener('click',()=>{
   DRIVE.on=false;saveDrive();
   if(gToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gToken,()=>{});
-  gToken=null;groups.clear();images=[];rebuild();driveStatus('Getrennt.');showDriveUI();
+  gToken=null;store.set('hsd_ghint','');store.set('hsd_gtok',null);groups.clear();images=[];rebuild();driveStatus('Getrennt.');showDriveUI();
 });
 $('#driveFolder').addEventListener('change',e=>{
   const v=e.target.value.trim(),m=v.match(/folders\/([\w-]+)/);
@@ -1482,6 +1500,26 @@ musicScene='home';
 if(DRIVE.on){
   const cached=store.get('hsd_dfiles',null);
   if(cached&&cached.length){DRIVE.files=cached;driveBuild().then(()=>{driveStatus(tokenOk()?`Verbunden: ${episodes.length} Folgen.`:`${episodes.length} Folgen gemerkt. Beim Spielstart wird die Verbindung zu Google kurz erneuert.`);showDriveUI()})}
+}
+
+/* Anmeldung gleich beim Öffnen erneuern. Browser blockieren Fenster ohne Antippen oft,
+   dann übernimmt das der erste Tipp auf der Startseite. Nach 3 Blockaden in Folge nur noch der Tipp. */
+{
+  const want=()=>store.get('hsd_gauto',true)&&DRIVE.on&&!!store.get('hsd_ghint','')&&!tokenOk()&&navigator.onLine;
+  const done=ok=>{if(ok===true){showDriveUI();driveStatus(`Verbunden: ${episodes.length} Folgen.`);renderLoad()}};
+  const onTap=()=>addEventListener('click',function tap(e){
+    if(!want()){removeEventListener('click',tap,true);return}
+    if($('#setup').hidden||e.target.closest('#goBtn,#startBtn,#buzzStartBtn,#driveHomeBtn,[data-go]'))return;
+    removeEventListener('click',tap,true);
+    driveConnect(true).then(done);
+  },true);
+  const chk=$('#autoChk');chk.checked=store.get('hsd_gauto',true);
+  chk.addEventListener('change',()=>{store.set('hsd_gauto',chk.checked);store.set('hsd_gblock',0)});
+  if(want()){
+    const n=store.get('hsd_gblock',0);
+    if(n>=3)loadGis().then(onTap,()=>{});
+    else driveConnect(true).then(ok=>{if(ok==='blocked'){store.set('hsd_gblock',n+1);onTap()}else done(ok)});
+  }
 }
 
 /* ---------- Titel vergleichen (Tippfehler erlaubt) ---------- */
@@ -1528,7 +1566,7 @@ function mult(){
 function startGame(){
   S.buzz=false;$('#buzz').hidden=true;
   if(episodes.some(e=>e.tracks.some(t=>t.drive))&&!tokenOk()){
-    driveConnect().then(ok=>{if(ok){showDriveUI();startGame()}else{homeStatus('Ohne Google-Anmeldung lassen sich die Folgen nicht abspielen.')}});
+    driveConnect().then(ok=>{if(ok===true){showDriveUI();startGame()}else{homeStatus('Ohne Google-Anmeldung lassen sich die Folgen nicht abspielen.')}});
     return;
   }
   S.tb=null;S.tbAsked=false;S.tbUsed=false;
@@ -1965,7 +2003,7 @@ $('#tieDraw').addEventListener('click',()=>{$('#tieAsk').hidden=true;S.tbAsked=t
 const BZ_PTS=100,BZ_CD=5;
 function startBuzz(){
   if(episodes.some(e=>e.tracks.some(t=>t.drive))&&!tokenOk()){
-    driveConnect().then(ok=>{if(ok){showDriveUI();startBuzz()}else{homeStatus('Ohne Google-Anmeldung lassen sich die Folgen nicht abspielen.')}});
+    driveConnect().then(ok=>{if(ok===true){showDriveUI();startBuzz()}else{homeStatus('Ohne Google-Anmeldung lassen sich die Folgen nicht abspielen.')}});
     return;
   }
   S.buzz=true;S.tb=null;S.tbAsked=false;S.tbUsed=false;
