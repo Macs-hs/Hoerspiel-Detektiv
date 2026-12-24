@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Hörspiel-Detektiv",
+  "short_name": "Hörspiel-Detektiv",
+  "description": "Ratespiel für Hörspiele: Ausschnitt anhören, Titel, Nummer und Cover erraten.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120d33",
+  "theme_color": "#120d33",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "ic/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ic/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ic/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

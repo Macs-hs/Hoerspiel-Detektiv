@@ -12,6 +12,7 @@ Ein Ratespiel für Hörspiele: zufälligen Ausschnitt anhören, Titel, Nummer un
 - `index.html` – das komplette Spiel
 - `tal-hoch.jpg`, `tal-quer.jpg`, `zimmer.jpg`, `spiel.jpg` – Hintergrundbilder
 - `ic/` – Icons
+- `manifest.webmanifest`, `sw.js` – machen das Spiel in Chrome als App installierbar und starten es auch ohne Netz
 
 ## Online stellen
 
