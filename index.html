@@ -381,8 +381,6 @@ body.playing #tone{transform:rotate(10deg)}
 .sk:last-child .tip{left:auto;right:0;transform:none}.sk:last-child .tip::after{left:auto;right:20px}
 .sk.sm{min-height:40px;font-size:16px;padding:3px 12px 3px 4px}
 .sk.sm img{width:30px;height:30px}
-.snote .sk{flex:none}
-.bestrow{display:flex;justify-content:center;gap:16px;margin:6px 0 14px}
 .hints{margin-top:6px}
 .hints h3{display:none}
 #hintBtns{justify-content:center}
@@ -405,38 +403,10 @@ body.playing #tone{transform:rotate(10deg)}
 .cov img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(var(--cz,1.4));transform-origin:50% var(--cy,100%)}
 .cov.sel{border-color:var(--pink);box-shadow:0 0 14px rgba(255,95,162,.6)}
 .gone{display:none!important}
-.res{text-align:center}
-.pboard{background:rgba(30,18,86,.62);border:1px solid var(--edge);border-radius:20px;padding:12px 14px;margin-bottom:10px;text-align:start;display:grid;gap:8px}
-.pbhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pbhead span{color:var(--mute);font-weight:700;font-size:14px}
-.pbhead b{font:700 24px Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.pbrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:4px 6px;border-radius:12px}
-.pbrow.me{background:rgba(255,95,162,.14)}
-.pbrow .plc{width:30px;height:30px;object-fit:contain}
-.pbn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pbp{font:700 17px Fredoka,sans-serif}
-.pbbar{grid-column:2/4;height:5px;border-radius:3px;background:rgba(196,178,255,.2);overflow:hidden}
-.pbbar i{display:block;height:100%;background:var(--grad)}
 #game.rev #deck,#game.rev .playrow,#game.rev .bar,#game.rev #streaks{display:none}
 #game.rev::before{filter:blur(8px) brightness(.75);transform:scale(1.06)}
 #game.rev .gbody{margin-top:58px}
-.res .bigcov{width:min(300px,82%)!important;margin-top:8px!important;box-shadow:0 10px 40px rgba(0,0,0,.45)}
-.resnr{display:inline-block;margin:4px 0 6px;padding:2px 16px;border-radius:999px;background:var(--grad);color:#2a0b1c;font:700 26px Fredoka,sans-serif}
-.res h3{font-size:22px;margin-bottom:14px}
-.eval{display:grid;gap:8px;margin-bottom:10px;text-align:start}
-.ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px 10px 10px;border-radius:18px;background:rgba(30,18,86,.62);border:1px solid var(--edge)}
-.ev.good{border-color:rgba(110,231,200,.55)}.ev.bad{border-color:rgba(255,122,138,.45)}
-.evi img.ii{width:36px;height:36px}
-.evt{display:flex;flex-direction:column;gap:2px;min-width:0}
-.evt small{color:var(--mute);font-size:12px;display:flex;align-items:center;gap:4px}
-.evt small img.ii,.evt small svg.i{width:16px;height:16px}
-.evt b{font-size:16px;overflow-wrap:anywhere}
-.evt i{color:var(--mute);font-weight:600}
-.evp{font:700 20px Fredoka,sans-serif}
-.ev.good .evp{color:var(--ok)}.ev.bad .evp{color:var(--bad)}
 .mini-cov{width:56px;height:56px;border-radius:10px;object-fit:cover;display:block}
-.res .bigcov{width:min(220px,70%);border-radius:20px;display:block;margin:4px auto 10px;border:2px solid var(--edge)}
-.res h3{font-size:21px;margin-bottom:12px}
 .rings{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:10px}
 .ring{background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:20px;padding:10px 6px}
 .ring>svg{width:66px;height:66px;display:block;margin:0 auto}
@@ -465,81 +435,112 @@ body.playing #buzz:not(.judge) #bzDisc .spinner{animation:hsdspin 2.2s linear in
 .bzp.hot path{fill-opacity:1;stroke:#fff;stroke-width:1.4;filter:drop-shadow(0 0 3px var(--c))}
 #buzz.judge .bzp:not(.hot){opacity:.35}
 #bzSol{margin-top:10px;text-align:center}
-#bzSol .bigcov{width:min(240px,70%);border-radius:20px;display:block;margin:0 auto 10px;border:2px solid var(--edge);box-shadow:0 10px 40px rgba(0,0,0,.45)}
-#bzSol h3{font-size:21px;margin:0 0 4px}
-/* Auch die Auflösung der Buzzer-Runde passt auf eine Bildschirmseite */
-body:has(#buzz.judge){min-height:100dvh}
-body:has(#buzz.judge) .wrap{padding-top:10px;padding-bottom:10px}
-#buzz.judge{margin-top:0;padding-top:12px;padding-bottom:12px}
-#buzz.judge #bzHint{margin:0;min-height:0}
-#buzz.judge #bzRing{width:min(100%,30dvh)}
-#buzz.judge #bzSol .bigcov{width:clamp(80px,calc(70dvh - 340px),300px);aspect-ratio:1;object-fit:cover}
-#buzz.judge #bzSol .verdict{margin:6px 0}
-#bzSol .judge{display:flex;gap:12px;justify-content:center;margin-top:12px}
-#bzSol .judge .btn{flex:1;max-width:160px;min-height:54px;font-size:18px}
-#bzSol .verdict{font-weight:800;font-size:18px;margin:10px 0}
-#bzSol .verdict.ok{color:#8ff0b5}#bzSol .verdict.no{color:#ff8a9a}
 #bzQuit{display:flex;flex:none;margin:0;padding:0;border-radius:50%;min-height:0;background:var(--glass)!important;border:1px solid var(--edge)!important;width:38px!important;height:38px!important}
 #bzQuit img{width:24px;height:24px;object-fit:contain}
 body[data-page=buzz] #bg{background-image:url(tal-hoch.jpg);filter:blur(4px);transform:scale(1.05)}
 @media(min-width:700px){body[data-page=buzz] #bg{background-image:url(tal-quer.jpg)}}
 body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
-.catsum{width:max-content;max-width:100%;margin:-2px auto 12px;padding:5px 14px;border-radius:999px;background:rgba(26,16,74,.6);border:1px solid var(--edge);font-weight:700;font-size:14px;color:#ffd98a}
-.catsum.all{color:#8ff0b5;border-color:rgba(143,240,181,.5)}
-.ptsrow{display:flex;justify-content:space-between;align-items:center;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:8px 18px;margin-bottom:8px}
 /* Auflösung passt immer auf eine Bildschirmseite: alles ist kompakt, das Cover nimmt den Platz, der übrig bleibt */
 /* Name in der Party steht immer in der Kopfzeile: beim Raten statt der Punkte, bei der Auflösung statt der Uhr */
 #game .gtop .turn{display:block;line-height:34px;max-width:100%;padding:0 7px}
 #game:not(.rev) .gtop:has(.turn:not([hidden])) .pill:has(#scoreInfo){display:none}
 #game:not(.rev) .gtop:has(.turn:not([hidden])) .pill:has(#timeTxt){min-width:66px}
 #game.rev .gtop:has(.turn:not([hidden])) .pill:has(#timeTxt){display:none}
-body:has(#game.rev){min-height:100dvh}
-body:has(#game.rev) .wrap{padding-bottom:10px;padding-top:10px}
-#game.rev{display:flex;flex-direction:column;margin-top:0;min-height:calc(100dvh - 20px);padding-bottom:12px}
-#game.rev .gbody{margin-top:54px;flex:1;display:flex;flex-direction:column}
-#game.rev #result{flex:1;display:flex;flex-direction:column}
-#result .res{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px}
-#result .res>*{margin:0;flex:none}
-#result .covbox{flex:1 1 0;min-height:64px;max-height:330px;container-type:size;display:flex;align-items:center;justify-content:center}
-#result .covbox .bigcov{width:min(calc(100cqh - 6px),86cqw)!important;height:auto;aspect-ratio:1;object-fit:cover;margin:0!important;border-radius:18px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
-#result .ttl{display:flex;align-items:center;justify-content:center;gap:10px;text-align:start}
-#result .ttl .resnr{margin:0;flex:none;font-size:20px;padding:1px 12px}
-#result .ttl h3{margin:0;font-size:18px;overflow-wrap:anywhere}
-#result .eval{gap:5px}
-#result .ev{grid-template-columns:28px minmax(0,1fr) auto;padding:5px 12px 5px 7px;border-radius:14px;min-height:46px}
-#result .evi img.ii{width:28px;height:28px;display:block}
-#result .evt{gap:0}
-#result .evt small{font-size:11px;line-height:1.3}
-#result .evt b{font-size:15px;line-height:1.2}
-#result .evt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-#result .ev.good .evt b{-webkit-line-clamp:1}
-#result .evp{font-size:18px}
-#result .ev:has(.mini-cov) .evt{flex-direction:row;align-items:center;justify-content:space-between}
-#result .mini-cov{width:36px;height:36px;border-radius:7px}
-#result .ptsrow{padding:3px 16px;text-align:start}
-#result .ptsrow .muted{font-size:12px;display:block;line-height:1.3}
-#result .ptsrow b{font-size:14px;color:#ffd98a}
-#result .ptsrow b.all{color:#8ff0b5}
-#result .pts{font-size:28px;line-height:1.3}
-.notes{display:flex;flex-wrap:wrap;gap:5px}
-.notes>.wide{flex-basis:100%}
-.notes>span{flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px 9px 3px 5px;min-height:30px;border-radius:999px;background:rgba(26,16,74,.55);border:1px solid var(--edge);font-weight:700;font-size:12.5px;line-height:1.2}
-.notes .lost{font-size:11.5px}
-.notes img{width:20px;height:20px;object-fit:contain;flex:none}
-.notes em{font-style:normal;color:var(--gold)}
-.notes .lost{color:var(--mute)}.notes .lost img{filter:grayscale(.8)}
-#result .pboard{padding:6px 8px;gap:2px 8px;border-radius:14px}
-#result .pboard.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-#result .pbhead,#result .pbbar{display:none}
-#result .pbrow{grid-template-columns:22px minmax(0,1fr) auto;gap:0 6px;padding:1px 6px;font-size:14px}
-#result .pbrow .plc{width:22px;height:22px}
-#result .pbp{font-size:15px}
-#result .btnrow{display:flex;gap:10px;align-items:center}
-#result #moreBtn{flex:none;width:50px;height:50px;padding:0}#result #moreBtn img.ii{width:50px;height:50px}
-#result #nextBtn{flex:1;min-height:48px}
+/* Ergebnisseiten als „Fallakte“: Auflösung (allein, Party, Buzzer) und Endergebnis passen je auf eine Bildschirmseite */
+body:has(#game.rev,#buzz.judge,#final:not([hidden])){min-height:100dvh}
+body:has(#game.rev,#buzz.judge,#final:not([hidden])) .wrap{padding:10px 8px}
+#game.rev,#buzz.judge,#final:not([hidden]){display:flex;flex-direction:column;margin-top:0;min-height:calc(100dvh - 20px);padding:12px}
+#game.rev{padding-top:0}
+#game.rev .gbody{margin:54px -12px -12px;padding:0 12px 12px;flex:1;display:flex;flex-direction:column}
+#game.rev #result,#buzz.judge #bzSol{flex:1;display:flex;flex-direction:column;margin:0}
+#buzz.judge #bzRing,#buzz.judge #bzHint{display:none}
+#buzz.judge .gtop{margin-bottom:8px}
+.res{flex:1;display:flex;flex-direction:column;gap:8px;text-align:start}
+.res>*{margin:0;flex:none}
+.res>.foot{margin-top:auto}
+.fk{background:rgba(30,18,86,.74);border:1px solid var(--edge);border-radius:18px;overflow:hidden}
+/* Kopf der Akte: wächst mit dem freien Platz, das Cover füllt seine Höhe */
+.res>.akte{flex:1 1 0;min-height:104px;max-height:210px;container-type:size}
+.akte>div{height:100%;padding:10px;display:flex;align-items:center;gap:12px}
+.akte .cv{width:min(calc(100cqh - 20px),49cqw);height:auto;aspect-ratio:1;object-fit:cover;flex:none;border-radius:13px;border:2px solid var(--edge);box-shadow:0 5px 16px rgba(0,0,0,.4)}
+.akte .nr{display:inline-block;padding:0 12px;border-radius:99px;background:var(--grad);color:#2a0b1c;font:700 clamp(15px,12cqh,20px)/1.45 Fredoka,sans-serif}
+.akte h3{margin:3px 0;font-size:clamp(15px,14cqh,23px);line-height:1.14;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.akte h3.long{font-size:clamp(13.5px,10.5cqh,18px);-webkit-line-clamp:4}
+.akte .tm{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:14px;line-height:1.2}
+.akte .tm img{width:18px;height:18px}
+.fl{display:flex;align-items:center;gap:10px;padding:6px 12px;min-height:46px}
+.fl+.fl{border-top:1px solid var(--edge)}
+.fl>img{width:26px;height:26px;object-fit:contain;flex:none}
+.fl .x{flex:1;min-width:0}
+.fl small{display:block;color:var(--mute);font-size:11.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .x b{display:block;font-size:15px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .x i{color:var(--mute)}
+.fl .v{font:700 19px Fredoka,sans-serif;flex:none}
+.fl .v.ok{color:var(--ok)}.fl .v.no{color:var(--bad)}
+.fl>.mini-cov{width:36px;height:36px;object-fit:cover;border-radius:7px}
+.fl.sum{background:rgba(255,95,162,.15);padding-top:3px;padding-bottom:3px}
+.fl.sum .x b{color:#ffd98a}.fl.sum .x b.all{color:#8ff0b5}
+.fl.sum .pts{font-size:29px;line-height:1.3}
+.fl .gold{color:var(--gold)}
+.ser{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.ser>span{display:flex;align-items:center;justify-content:center;gap:7px;padding:4px;font:700 17px Fredoka,sans-serif}
+.ser img{width:26px;height:26px;object-fit:contain}
+.ser .off{color:var(--mute)}.ser .off img{filter:grayscale(.75);opacity:.7}
+.pboard{padding:5px 6px;display:grid;gap:3px 6px}
+.pboard.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pbrow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:3px 7px;border-radius:10px;font-size:14px}
+.pbrow.me{background:rgba(255,95,162,.16)}
+.pbrow .plc{width:24px;height:24px;object-fit:contain;grid-row:1/3}
+.pbn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pbp{font:700 15px Fredoka,sans-serif}
+.pbbar{grid-column:2/4;height:5px;border-radius:3px;background:rgba(196,178,255,.2);overflow:hidden}
+.pbbar i{display:block;height:100%;background:var(--grad)}
+.pboard.two .pbbar{display:none}.pboard.two .plc{grid-row:auto;width:20px;height:20px}
+.pboard.two .pbrow{grid-template-columns:20px minmax(0,1fr) auto;gap:0 5px;padding:2px 5px;min-height:28px}
+.pboard.two .pbn{font-size:12.5px;line-height:1.08;white-space:normal;overflow-wrap:anywhere}
+.foot{display:flex;gap:10px;align-items:center}
+.foot .btn{flex:1;min-height:50px;margin:0!important}
+.foot #moreBtn{flex:none;width:50px;height:50px;min-height:0;padding:0}.foot #moreBtn img.ii{width:50px;height:50px}
+.bzbox{padding:12px;text-align:center}
+.bzbox .who{font:700 32px/1.15 Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bzbox p{margin:2px 0 0;font-weight:700}
+.bzbox .judge{display:flex;gap:10px;margin-top:10px}
+.bzbox .judge .btn{flex:1;min-height:52px;font-size:17px}
+.bzbox #bzNo{border-color:rgba(255,122,138,.7);color:#ffb3bd}
+.bzbox .ok{color:#8ff0b5}.bzbox .no{color:#ff8a9a}
+/* Endergebnis */
+#final:not([hidden]){height:max(calc(100dvh - 20px),520px)}
+#final .res{min-height:0}
+#final h2{font-size:23px;text-align:center}
+.win{display:flex;align-items:center;gap:12px;padding:9px 14px}
+.win.gold{border-color:var(--gold);background:rgba(255,200,87,.14)}
+.win>img{width:52px;height:52px;object-fit:contain;flex:none}
+.win>div{flex:1;min-width:0}
+.win .big{font:700 40px/1.08 Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.win .nm{font:700 25px/1.15 Fredoka,sans-serif;overflow-wrap:anywhere}
+.win small{display:block;color:var(--mute);font-size:13px;line-height:1.3}
+.win small.gold{color:var(--gold);font-weight:800}
+.st3{display:flex;padding:6px 0;text-align:center}
+.st3>div{flex:1}
+.st3 b{display:block;font:700 21px/1.2 Fredoka,sans-serif;color:var(--cyan)}
+.st3 span{font-size:12px;color:var(--mute)}
+.res>.scr{flex:0 1 auto;min-height:104px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.scr .fl{padding:5px 10px}
+.scr .fl>.cv{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.scr .fl>.ck{width:20px;height:20px}
+.scr .v{min-width:46px;text-align:right;font-size:16px}
+.ptab{width:100%;border-collapse:collapse;text-align:center;font-size:14px}
+.ptab th{position:sticky;top:0;background:#241760;font-size:11.5px;font-weight:600;color:var(--mute);padding:5px 2px;line-height:1.2;z-index:1}
+.ptab th img{display:block;margin:0 auto;width:19px;height:19px;object-fit:contain}
+.ptab td{border-top:1px solid var(--edge);padding:7px 2px}
+.ptab td:first-child{text-align:start;padding-left:12px;max-width:0;width:40%;font-weight:800;font-size:15px}
+.ptab td:first-child>div{line-height:1.15;overflow-wrap:anywhere}
+.ptab td:first-child small{display:block;color:var(--mute);font-weight:600;font-size:11.5px;line-height:1.2}
+.ptab td:last-child,.ptab th:last-child{padding-right:12px}
+.ptab td:last-child{font:700 17px Fredoka,sans-serif;text-align:right}.ptab th:last-child{text-align:right}
+@media(max-height:640px){.fl{min-height:40px;padding-top:4px;padding-bottom:4px}.res{gap:6px}.win>img{width:42px;height:42px}.win .big{font-size:33px}.bzbox{padding:8px}}
+@media(max-height:680px){.res>.akte{min-height:92px}.res:has(.pboard.two) .ser{display:none}}
 .pts{font:700 34px Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.snote{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:6px 14px 6px 6px;margin-bottom:6px;font-weight:700;text-align:start}
-.snote b{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 16px Fredoka,sans-serif;background:#ffc857;color:#4a2a00}
 #quitBtn{display:flex;flex:none;margin:0;width:40px;height:40px;min-height:0;padding:0;border-radius:50%}
 #quitBtn{background:var(--glass)!important;border:1px solid var(--edge)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important;width:38px!important;height:38px!important}
 #quitBtn img{width:24px;height:24px;object-fit:contain}
@@ -581,30 +582,6 @@ body:has(#game.rev) .wrap{padding-bottom:10px;padding-top:10px}
 </section>
 
 <style>
-#final{text-align:center}
-#final h2{font-size:26px}
-#finalPts{font:700 58px Fredoka,sans-serif;margin:6px 0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0}
-.stats>div{flex:1 1 90px;max-width:160px}
-.stats div{background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:18px;padding:10px 6px;text-align:center}
-.stats b{display:block;font:700 26px Fredoka,sans-serif;color:var(--cyan)}
-.stats span{font-size:13px;color:var(--mute)}
-.rlist{text-align:start;display:grid;gap:6px;margin-bottom:18px}
-.rlist div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:rgba(26,16,74,.55);border-radius:14px;padding:8px 14px;font-size:14px}
-.podium{display:flex;justify-content:center;align-items:flex-end;gap:8px;margin:14px 0 6px}
-.podium>div{text-align:center;width:90px}
-.podium .pic{display:block;margin:0 auto 4px;object-fit:contain}
-.rank .pnum{font:700 22px Fredoka,sans-serif;color:var(--mute)}
-.podium .step{border-radius:14px 14px 0 0;font:700 22px Fredoka,sans-serif;padding-top:6px}
-.podium .nm{font-weight:800;font-size:14px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rank{display:grid;gap:8px;margin:12px 0 18px;text-align:start}
-.rank>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:20px;padding:10px 14px}
-.rank .pos{display:flex;align-items:center;justify-content:center}
-.rank .pos .plc{width:38px;height:38px;object-fit:contain}
-.rank .pp{font:700 20px Fredoka,sans-serif}
-.rank small{grid-column:2/4;color:var(--mute)}
-.rank .barl{grid-column:1/4;height:6px;border-radius:3px;background:rgba(196,178,255,.2);overflow:hidden}
-.rank .barl i{display:block;height:100%;background:var(--grad)}
 #help{position:fixed;inset:0;z-index:20;background:rgba(10,6,30,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 #help[hidden]{display:none}
 #help .card,#quitAsk .card{max-width:420px;width:100%;margin:0;background:rgba(48,32,120,.92)}
@@ -631,13 +608,8 @@ body:has(#game.rev) .wrap{padding-bottom:10px;padding-top:10px}
   <div id="bzSol" hidden></div>
 </section>
 <section id="final" class="card" hidden>
-  <h2 id="finalHead">Fall abgeschlossen</h2>
-  <div id="podium"></div>
-  <div id="finalPts">0</div>
-  <p id="finalTxt" class="muted"></p>
-  <div id="finalStats" class="stats"></div>
-  <button id="againBtn" class="btn primary big" style="margin:14px 0"><img class="ii" src="ic/btn_runden.webp" alt=""> Zurück zum Start</button>
-  <div id="finalList" class="rlist"></div>
+  <div class="res"><div id="finalBody" style="display:contents"></div>
+  <div class="foot"><button id="againBtn" class="btn primary big"><img class="ii" src="ic/btn_runden.webp" alt=""> Zurück zum Start</button></div></div>
 </section>
 </div>
 
@@ -1989,9 +1961,10 @@ $('#hintBtns').addEventListener('click',e=>{
 $('#solveBtn').addEventListener('click',()=>{
   const c=S.cur,ep=c.ep,cfg=S.cfg,on=c.on;
   const f=mult();
+  const chosen=c.opts.c&&c.opts.c[c.pick.c];
   const secs=c.t0?(performance.now()-c.t0)/1000:0;
   c.revealed=true;au.pause();
-  const r={n:ep.n,t:ep.t,tOk:false,nOk:false,nOn:on.n,cOk:false,cOn:on.c,base:0,max:0};
+  const r={n:ep.n,t:ep.t,cov:ep.cover,tOk:false,nOk:false,nOn:on.n,cOk:false,cOn:on.c,base:0,max:0};
   const parts=[];
   // Titel
   let guessT='';
@@ -2028,30 +2001,23 @@ $('#solveBtn').addEventListener('click',()=>{
   if(S.party){r.who=S.player.name;S.player.total+=r.pts;S.player.log.push(r)}
   if(r.tOk&&secs)r.s=secs;
   const fNote=r.s?saveFast(S.mode,r.s,ep,S.party?S.player.name:''):'';
-  const sNotes=updateStreaks(S.party?S.player.st:S.st,r);
+  updateStreaks(S.party?S.player.st:S.st,r);
   if(!S.party){const all=store.get('hsd_streak_cur',{});all[S.mode]={...S.st.cur};store.set('hsd_streak_cur',all);saveModeStreak(S.mode,S.st.best)}
   showStreaks();
-  const ICO={Titel:'list',Nummer:'hash',Cover:'photo'};
-  const lines=`<div class="eval">${parts.map(([ok,l,p,k,note,ans])=>`<div class="ev ${ok?'good':'bad'}">
-      <span class="evi">${ok?I('check'):I('x')}</span>
-      <span class="evt"><small>${I(ICO[l])} ${l} · ${k==='frei'?'eingetippt':'ausgewählt'}</small><b>${ans}</b>${note?`<small>${esc(note)}</small>`:''}</span>
-      <span class="evp">${p?'+'+p:'0'}</span></div>`).join('')}</div>`;
   $('#ask').hidden=true;$('#skipRow').hidden=true;$('#game').classList.add('rev');window.scrollTo(0,0);setMusic('reveal');
   $('#result').hidden=false;
   const more=S.party?partyMore():S.round<S.rounds;
   const stNow=(S.party?S.player.st:S.st).cur;
   const good=parts.filter(p=>p[0]).length;
-  const notes=(r.s?`<span class="wide"><img src="ic/btn_uhr.webp" alt="">${fNote?`${secTxt(r.s)} <em>${fNote}</em>`:`Gelöst in ${secTxt(r.s)}`}</span>`:'')+sNotes.map(t=>{
-    const k=t.startsWith('Titel')?'t':t.startsWith('Nummer')?'n':'c',lost=t.includes('gerissen');
-    return `<span class="${lost?'lost':''}" title="${esc(t)}"><img src="ic/${SKICON[k]}.webp" alt="">${LABEL[k]} ${lost?'gerissen':`${stNow[k]}×`}</span>`}).join('');
+  const lines=parts.map(([ok,l,p,k,note,ans])=>`<div class="fl">${ok?I('check'):I('x')}<span class="x"><small>${l} · dein Tipp${note?` · ${esc(note)}`:''}</small><b>${l==='Cover'&&chosen?(ok?'richtiges Cover':'falsches Cover'):ans}</b></span>${l==='Cover'&&chosen?`<img class="mini-cov" src="${chosen.cover}" alt="Dein gewähltes Cover">`:''}<span class="v ${ok?'ok':'no'}">${p?'+'+p:'0'}</span></div>`).join('');
+  const asked=[['t',true],['n',r.nOn],['c',r.cOn]].filter(a=>a[1]).map(a=>a[0]);
   $('#result').innerHTML=`<div class="res">
-    ${ep.cover?`<div class="covbox"><img class="bigcov" src="${ep.cover}" alt="Cover der Folge"></div>`:''}
-    <div class="ttl">${ep.n!=null?`<div class="resnr">${esc(ep.n)}</div>`:''}<h3>${esc(ep.t)}</h3></div>
-    ${lines}
-    <div class="ptsrow"><span><b class="${good===parts.length?'all':''}">${good} von ${parts.length} richtig</b><span class="muted">${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</span></span><span class="pts">+${r.pts}</span></div>
-    ${notes?`<div class="notes">${notes}</div>`:''}
-    ${S.party?partyBoard():''}
-    <div class="btnrow"><button class="ibtn" id="moreBtn" aria-label="Ausschnitt noch einmal abspielen">${I('play')}</button>
+    ${akte(ep,secs)}
+    <div class="fk">${lines}<div class="fl sum"><span class="x"><b class="${good===parts.length?'all':''}">${good} von ${parts.length} richtig</b><small>${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</small></span><span class="pts">+${r.pts}</span></div></div>
+    ${fNote?`<div class="fk fl"><img src="ic/n0_11.webp" alt=""><span class="x"><b class="gold">${fNote}</b><small>Titel gelöst in ${secTxt(r.s)}</small></span></div>`:''}
+    <div class="ser" aria-label="Serien">${asked.map(k=>`<span class="fk${stNow[k]?'':' off'}" title="${LABEL[k]}: ${stNow[k]} in Folge richtig"><img src="ic/${SKICON[k]}.webp" alt="${LABEL[k]}-Serie">${stNow[k]}×</span>`).join('')}</div>
+    ${S.party?partyBoard(S.player):''}
+    <div class="foot"><button class="ibtn" id="moreBtn" aria-label="Ausschnitt noch einmal abspielen">${I('play')}</button>
     <button class="btn primary" id="nextBtn">${I('arrow')} ${more?(S.party?`${esc(nextPlayer().name)} ist dran`:'Weiter'):'Zum Ergebnis'}</button></div></div>`;
   showScore();
   fitName();
@@ -2122,10 +2088,13 @@ const bestLine=b=>['t','n','c'].filter(k=>b[k]).map(k=>`${LABEL[k]} ${b[k]}`).jo
 const PLACE=['n0_11','n0_10','n0_12'];
 const placeIcon=pos=>`<img class="plc" src="ic/${PLACE[pos-1]||'r4_04'}.webp" alt="Platz ${pos}" title="Platz ${pos}">`;
 function placesOf(R){let pos=0,prev=null;return R.map((p,i)=>{if(p.total!==prev){pos=i+1;prev=p.total}return pos})}
-function partyBoard(){
-  const R=[...S.party].sort((a,b)=>b.total-a.total),top=Math.max(1,R[0].total);
-  return `<div class="pboard${R.length>3?' two':''}"><div class="pbhead"><span>${esc(S.player.name)} hat jetzt</span><b>${S.player.total} Punkte</b></div>
-    ${(PL=>R.map((p,i)=>`<div class="pbrow${p===S.player?' me':''}">${placeIcon(PL[i])}<span class="pbn">${esc(p.name)}</span><span class="pbp">${p.total}</span><span class="pbbar"><i style="width:${Math.round(p.total/top*100)}%"></i></span></div>`).join(''))(placesOf(R))}</div>`;
+/* Kopf der Fallakte: Cover, Nummer, Titel und gebrauchte Zeit */
+function akte(ep,secs){
+  return `<div class="fk akte"><div>${ep.cover?`<img class="cv" src="${ep.cover}" alt="Cover der Folge">`:''}<div style="flex:1;min-width:0">${ep.n!=null?`<span class="nr">${esc(ep.n)}</span>`:''}<h3${ep.t.length>30?' class="long"':''}>${esc(ep.t)}</h3>${secs?`<span class="tm"><img src="ic/btn_uhr.webp" alt="Zeit">${secTxt(secs)}</span>`:''}</div></div></div>`;
+}
+function partyBoard(me){
+  const R=[...S.party].sort((a,b)=>b.total-a.total),top=Math.max(1,R[0].total),PL=placesOf(R);
+  return `<div class="fk pboard${R.length>3?' two':''}">${R.map((p,i)=>`<div class="pbrow${p===me?' me':''}">${placeIcon(PL[i])}<span class="pbn">${esc(p.name)}</span><span class="pbp">${p.total}</span><span class="pbbar"><i style="width:${Math.round(p.total/top*100)}%"></i></span></div>`).join('')}</div>`;
 }
 function showScore(){
   $('#scoreInfo').textContent=S.party?`${S.player?S.player.total:0}`:`${S.total}`;
@@ -2249,19 +2218,18 @@ function bzReveal(){
   z.state=z.who>=0?'judge':'done';if(z.who<0)S.bzDone++;
   setMusic('reveal');
   $('#bzCtrl').hidden=true;
-  const who=z.who>=0?S.party[z.who].name:'';
-  $('#bzSol').innerHTML=`${ep.cover?`<img class="bigcov" src="${ep.cover}" alt="Cover der Folge">`:''}
-    ${ep.n!=null?`<div class="resnr">${esc(ep.n)}</div>`:''}<h3>${esc(ep.t)}</h3>
-    ${z.who>=0?`<div class="judge"><button class="btn" id="bzNo" aria-label="${esc(who)} lag falsch">${I('x')} Falsch</button><button class="btn primary" id="bzYes" aria-label="${esc(who)} hatte recht">${I('check')} Richtig</button></div>`:bzDoneHtml()}`;
+  bzSolution();
   $('#bzSol').hidden=false;
-  bzRender();
-  $('#bzSol').scrollIntoView({behavior:'smooth',block:'start'});
+  bzRender();window.scrollTo(0,0);
 }
-function bzDoneHtml(){
-  const z=S.bz,last=S.tb?!topTie(S.tb):S.round>=S.rounds&&(S.tbAsked||!topTie());
-  const who=z.who>=0?S.party[z.who].name:'';
-  const v=z.who<0?'<div class="verdict">Keiner wusste es.</div>':z.ok?`<div class="verdict ok">${esc(who)} bekommt ${BZ_PTS} Punkte!${z.secs?`<div class="muted">Gebuzzert nach ${secTxt(z.secs)}${z.fast?` · <span style="color:var(--gold)">${z.fast}</span>`:''}</div>`:''}</div>`:`<div class="verdict no">Leider falsch, keine Punkte für ${esc(who)}.</div>`;
-  return `${v}<button class="btn primary big" id="bzNext" style="width:100%">${I('arrow')} ${last?'Zum Ergebnis':'Nächstes Rätsel'}</button>`;
+function bzSolution(){
+  const z=S.bz,ep=S.cur.ep,p=z.who>=0?S.party[z.who]:null,who=p?esc(p.name):'';
+  const last=S.tb?!topTie(S.tb):S.round>=S.rounds&&(S.tbAsked||!topTie());
+  const box=!p?'<p style="font-size:19px">Keiner wusste es.</p>'
+    :z.state==='judge'?`<small class="muted">Zuerst gedrückt</small><div class="who">${who}</div><p>Hatte ${who} recht?</p><div class="judge"><button class="btn" id="bzNo" aria-label="${who} lag falsch">${I('x')} Falsch</button><button class="btn primary" id="bzYes" aria-label="${who} hatte recht">${I('check')} Richtig</button></div>`
+    :`<div class="who">${who}</div>${z.ok?`<p class="ok">bekommt ${BZ_PTS} Punkte!</p>${z.fast?`<p style="color:var(--gold)">${z.fast}</p>`:''}`:'<p class="no">Leider falsch, keine Punkte.</p>'}`;
+  $('#bzSol').innerHTML=`<div class="res">${akte(ep,z.secs)}<div class="fk bzbox">${box}</div>${partyBoard(p)}
+    ${z.state==='judge'?'':`<div class="foot"><button class="btn primary big" id="bzNext">${I('arrow')} ${last?'Zum Ergebnis':'Nächstes Rätsel'}</button></div>`}</div>`;
 }
 function bzJudge(ok){
   const z=S.bz;if(z.state!=='judge')return;
@@ -2270,9 +2238,9 @@ function bzJudge(ok){
   if(ok)p.total+=BZ_PTS;
   z.fast=ok&&z.secs?saveFast('buzzer',z.secs,ep,p.name):'';
   const r={n:ep.n,t:ep.t,tOk:ok,nOn:false,cOn:false,pts:ok?BZ_PTS:0,max:BZ_PTS};
+  if(ok&&z.secs)r.s=z.secs;
   p.log.push(r);S.log.push({...r,who:p.name});
-  $('#bzSol .judge').outerHTML=bzDoneHtml();
-  bzPlayers();bzRender();
+  bzPlayers();bzSolution();bzRender();
 }
 function finishBuzz(){
   clearTimeout(S.bzT);au.pause();document.body.classList.remove('playing');
@@ -2311,54 +2279,37 @@ function finish(){
   $('#game').hidden=true;$('#final').hidden=false;
   setPage('final');window.scrollTo(0,0);document.body.classList.remove('playing');
   if(S.party){finishParty();return}
-  $('#podium').innerHTML='';$('#finalPts').hidden=false;
-  $('#finalList').className='rlist';
-  $('#finalHead').textContent=`Fall abgeschlossen · ${MODES[m].name}`;
-  $('#finalPts').textContent=S.total;
-  const best=getBest(m),max=L.reduce((s,r)=>s+r.max,0);
-  const rounds=`${L.length} ${L.length===1?'Runde':'Runden'}`;
-  if(S.total>best){store.set(bestKey(m),S.total);$('#finalTxt').textContent=`Neuer Rekord im Modus ${MODES[m].name}! ${rounds}, maximal ${max} Punkte möglich.`}
-  else $('#finalTxt').textContent=`Rekord im Modus ${MODES[m].name}: ${best} Punkte. ${rounds}, maximal ${max} Punkte möglich.`;
+  const best=getBest(m),max=L.reduce((s,r)=>s+r.max,0),isRec=S.total>best;
+  if(isRec)store.set(bestKey(m),S.total);
   const cnt=k=>L.filter(r=>r[k]).length;
   const g={d:Date.now(),mode:m,pts:S.total,bs:S.st.best,r:L.length,t:cnt('tOk'),n:cnt('nOk'),nn:cnt('nOn'),c:cnt('cOk'),cn:cnt('cOn')};
   const h=store.get('hsd_hist',[]);h.unshift(g);store.set('hsd_hist',h.slice(0,60));
-  $('#finalStats').innerHTML=statBoxes(g);
   const rec=store.get('hsd_streak_best',{t:0,n:0,c:0}),newRec=[];
   ['t','n','c'].forEach(k=>{if(S.st.best[k]>(rec[k]||0)){rec[k]=S.st.best[k];newRec.push(LABEL[k])}});
   store.set('hsd_streak_best',rec);
   saveModeStreak(m,S.st.best);
-  $('#finalTxt').textContent+=newRec.length?` Neuer Serien-Rekord bei ${newRec.join(' und ')}!`:'';
-  $('#finalStats').innerHTML+=`<div style="flex-basis:100%;max-width:none;background:none;border:0;padding:0"><span>Längste Serien</span><div class="bestrow">${['t','n','c'].filter(k=>k==='t'||opt.cats[k]).map(k=>chip(k,S.st.best[k])).join('')}</div></div>`;
-  $('#finalList').innerHTML=L.map(r=>`<div><span>${r.tOk?'✓':'✗'} ${r.n!=null?esc(r.n)+' – ':''}${esc(r.t)}${r.s?` <small class="muted">${secTxt(r.s)}</small>`:''}</span><b>+${r.pts}</b></div>`).join('');
+  const ks=['t','n','c'].filter(k=>k==='t'||opt.cats[k]);
+  $('#finalBody').innerHTML=`<div class="fk win">${`<img src="ic/${isRec?'n0_11':'n0_08'}.webp" alt="">`}<div><small>Fall abgeschlossen · ${MODES[m].name}</small><div class="big">${S.total.toLocaleString('de-DE')}</div>${isRec?'<small class="gold">Neuer Rekord!</small>':`<small>Rekord: ${best.toLocaleString('de-DE')}</small>`}</div></div>
+    <div class="fk st3">${statBoxes(g)}</div>
+    <div class="fk scr" tabindex="0" aria-label="Alle Folgen dieser Runde">${L.map(r=>`<div class="fl">${r.cov?`<img class="cv" src="${r.cov}" alt="">`:''}<span class="x"><b>${esc(r.t)}</b><small>${r.n!=null?esc(r.n)+' · ':''}${r.tOk?(r.s?secTxt(r.s):'erkannt'):'nicht erkannt'}</small></span><img class="ck" src="ic/${r.tOk?'n1_09':'n1_10'}.webp" alt="${r.tOk?'Titel richtig':'Titel falsch'}"><span class="v">${r.pts?'+'+r.pts:0}</span></div>`).join('')}</div>
+    <div><div class="muted" style="text-align:center;font-size:12.5px;margin-bottom:4px">${newRec.length?`<span style="color:var(--gold);font-weight:800">Neuer Serien-Rekord: ${newRec.join(', ')}</span>`:'Längste Serien'}</div><div class="ser">${ks.map(k=>`<span class="fk${S.st.best[k]?'':' off'}" title="${LABEL[k]}"><img src="ic/${SKICON[k]}.webp" alt="${LABEL[k]}">${S.st.best[k]}×</span>`).join('')}</div></div>`;
   boardMode=m;
 }
 function finishParty(){
   if(!S.buzz)S.party.forEach(p=>p.st&&saveModeStreak(p.mode,p.st.best));
   const R=[...S.party].sort((a,b)=>b.total-a.total);
   const cnt=(p,k)=>p.log.filter(r=>r[k]).length;
-  $('#finalHead').textContent='Party vorbei';
-  $('#finalPts').hidden=true;
-  // Treppchen: nur die ersten 3, gleiche Punkte = gleicher Platz und gleiche Höhe
-  const PL=placesOf(R);
-  const stepCol={1:'#ffc857',2:'#d9dcf0',3:'#e08a4e'},stepH={1:88,2:62,3:44};
-  const order=[1,0,2].filter(i=>R[i]);
-  $('#podium').innerHTML=`<div class="podium">${order.map(i=>{const p=R[i],pl=PL[i];return `<div>
-    <img class="pic" src="ic/${PLACE[pl-1]}.webp" alt="Platz ${pl}" style="width:${pl===1?56:46}px;height:${pl===1?56:46}px">
-    <div class="nm">${esc(p.name)}</div><div class="step" style="height:${stepH[pl]}px;background:${stepCol[pl]};color:${pl===2?'#2a2a44':'#3a1606'}">${pl}</div></div>`}).join('')}</div>`;
-  const tie=R.length>1&&R[0].total===R[1].total;
-  const tbTxt=S.tbUsed&&!tie?' (im Stechen)':'';
-  const nR=S.buzz?S.bzDone:S.log.length;
-  $('#finalTxt').textContent=tie?'Gleichstand an der Spitze!':`gewinnt${tbTxt} mit ${R[0].total} Punkten. ${nR} ${nR===1?'Runde':'Runden'} insgesamt.`;
-  let pos=0,prev=null;
-  $('#finalStats').innerHTML='';
-  $('#finalList').innerHTML=R.map((p,i)=>{
-    if(p.total!==prev){pos=i+1;prev=p.total}
-    const L=p.log,nn=L.filter(r=>r.nOn).length,cn=L.filter(r=>r.cOn).length;
-    return `<div><span class="pos">${pos<=3?placeIcon(pos):`<b class="pnum">${pos}.</b>`}</span><span><b>${esc(p.name)}</b> <span class="muted">· ${S.buzz?'Buzzer':MODES[p.mode].name}</span></span><span class="pp">${p.total}</span>
-      <span class="barl"><i style="width:${R[0].total?Math.round(p.total/R[0].total*100):0}%"></i></span>
-      ${S.buzz?`<small>${L.length?`${cnt(p,'tOk')} von ${L.length} ${L.length===1?'Antwort':'Antworten'} richtig`:'Nicht gebuzzert'}</small></div>`:`<small>Titel ${frac(cnt(p,'tOk'),L.length)} · Nummer ${frac(cnt(p,'nOk'),nn)} · Cover ${frac(cnt(p,'cOk'),cn)} · ${L.length} ${L.length===1?'Runde':'Runden'}<br>Längste Serien: ${bestLine(p.st.best)}</small></div>`}`;
-  }).join('');
-  $('#finalList').className='rank';
+  const PL=placesOf(R),tie=R.length>1&&R[0].total===R[1].total,nR=S.buzz?S.bzDone:S.log.length;
+  const first=R.filter((p,i)=>PL[i]===1),rounds=`${nR} ${nR===1?'Runde':'Runden'}`;
+  const fast=S.log.filter(r=>r.s).sort((a,b)=>a.s-b.s)[0];
+  const ser=S.buzz?null:[...S.party].sort((a,b)=>b.st.best.t-a.st.best.t)[0];
+  const nn=(p,k)=>p.log.filter(r=>r[k]).length,anyN=R.some(p=>nn(p,'nOn')),anyC=R.some(p=>nn(p,'cOn'));
+  const col=(k,t)=>`<th><img src="ic/${SKICON[k]}.webp" alt="">${t}</th>`;
+  $('#finalBody').innerHTML=`<h2>Party vorbei</h2>
+    <div class="fk win gold"><img src="ic/n0_11.webp" alt=""><div><div class="nm">${first.map(p=>esc(p.name)).join(' & ')}</div><small>${tie?`Gleichstand nach ${rounds}`:`gewinnt${S.tbUsed?' im Stechen':''} nach ${rounds}`}</small></div><span class="pts" style="font-size:30px">${R[0].total.toLocaleString('de-DE')}</span></div>
+    <div class="fk scr" tabindex="0" aria-label="Punktestand"><table class="ptab"><thead><tr><th></th>${col('t','Titel')}${anyN?col('n','Nr.'):''}${anyC?col('c','Cover'):''}<th>Punkte</th></tr></thead><tbody>${R.map((p,i)=>`<tr><td><div>${PL[i]}. ${esc(p.name)}</div>${S.buzz||R.length>5?'':`<small>${MODES[p.mode].name}</small>`}</td><td>${frac(cnt(p,'tOk'),p.log.length)}</td>${anyN?`<td>${frac(cnt(p,'nOk'),nn(p,'nOn'))}</td>`:''}${anyC?`<td>${frac(cnt(p,'cOk'),nn(p,'cOn'))}</td>`:''}<td>${p.total}</td></tr>`).join('')}</tbody></table></div>
+    ${fast?`<div class="fk fl"><img src="ic/btn_uhr.webp" alt=""><span class="x"><b>${esc(fast.who)}, ${secTxt(fast.s)}</b><small>Am schnellsten · ${fast.n!=null?esc(fast.n)+' – ':''}${esc(fast.t)}</small></span></div>`:''}
+    ${ser&&ser.st.best.t>1?`<div class="fk fl"><img src="ic/n0_08.webp" alt=""><span class="x"><b>${esc(ser.name)}, ${ser.st.best.t}×</b><small>Längste Serie · Titel in Folge richtig</small></span></div>`:''}`;
   const h=store.get('hsd_hist',[]);
   h.unshift({d:Date.now(),mode:'party',bz:S.buzz?1:0,pts:R[0].total,win:tie?'':R[0].name,ps:R.map(p=>`${p.name} ${p.total}`).join(', '),r:S.log.length});
   store.set('hsd_hist',h.slice(0,60));
