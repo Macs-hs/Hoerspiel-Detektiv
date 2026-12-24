@@ -124,6 +124,14 @@ button.pill{cursor:pointer;min-height:40px}
 .bars{display:flex;align-items:flex-end;gap:5px;height:44px}
 .bars span{width:12px;border-radius:5px;background:linear-gradient(180deg,#ff5fa2,#a98bff)}
 .recbox{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 16px;border-radius:22px;background:rgba(26,16,74,.55);border:1px solid var(--edge)}
+#fastBox{margin-top:18px}
+#fastBox h3{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#fastBox h3 img{width:30px;height:30px}
+#fastBox .mini b{font:700 20px Fredoka,sans-serif;text-align:right;white-space:nowrap}
+#fastBox h4{margin:14px 0 6px;font-size:15px}
+#fastBox ol{margin:0;padding:0;list-style:none;font-size:14px}
+#fastBox li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--edge)}
+#fastBox li b{color:var(--gold);white-space:nowrap}
 .recbox b{font:700 28px Fredoka,sans-serif;display:block;text-align:right}
 #boardWrap{position:relative;border-radius:22px;overflow:hidden;margin-top:12px;background:url(zimmer.jpg) center/cover}
 #boardWrap::before{content:"";position:absolute;inset:0;background:rgba(18,13,51,.78)}
@@ -181,6 +189,7 @@ button.pill{cursor:pointer;min-height:40px}
   <p id="buzzInfo" class="muted" hidden style="text-align:center;font-size:13px;margin:8px 0 0">Buzzer-Runde: Alle hören gemeinsam. Wer den Titel weiß, drückt zuerst auf sein Feld und hat 5 Sekunden zum Antworten. Richtig = 100 Punkte.</p>
   </div>
   <div id="recBox" class="recbox" hidden><div class="bars" id="recBars"></div><div><span class="muted">Rekord</span><b id="recVal">0</b></div></div>
+  <div id="fastBox" hidden></div>
   <div id="boardWrap"><div id="mini"></div><div id="board"></div></div>
 </section>
 
@@ -1792,9 +1801,11 @@ new MutationObserver(()=>{
 }).observe($('#playBtn'),{attributes:true,attributeFilter:['disabled','aria-label']});
 function showHeard(){const c=S.cur,L=clipLen(),pos=c?Math.max(0,Math.min(L,au.currentTime-c.offset)):0;$('#heardTxt').textContent=`${Math.floor(pos)} s`}
 function clipLen(){const c=S.cur;return c?(c.revealed?60:c.clipLen):0}
+// tStart zählt für die Punkte und beginnt nach „Nur Musik“ neu, t0 zählt für die Rekorde immer ab dem ersten Abspielen
+function startClock(c){if(c.revealed)return;const t=performance.now();c.tStart=c.tStart||t;c.t0=c.t0||t}
 function play(){
   const c=S.cur;if(!c)return;
-  if(!c.tStart&&!c.revealed)c.tStart=performance.now();
+  startClock(c);
   try{au.currentTime=c.offset}catch(e){}
   au.play().catch(()=>{});
 }
@@ -1803,7 +1814,7 @@ function toggle(){
   if(!au.paused){au.pause();return}
   const pos=au.currentTime-c.offset;
   if(pos<0||pos>=clipLen()-0.3)play();
-  else{if(!c.tStart&&!c.revealed)c.tStart=performance.now();au.play().catch(()=>{})}
+  else{startClock(c);au.play().catch(()=>{})}
 }
 function label(){
   const b=$('#playBtn');if(b.disabled)return;
@@ -1913,6 +1924,7 @@ $('#hintBtns').addEventListener('click',e=>{
 $('#solveBtn').addEventListener('click',()=>{
   const c=S.cur,ep=c.ep,cfg=S.cfg,on=c.on;
   const f=mult();
+  const secs=c.t0?(performance.now()-c.t0)/1000:0;
   c.revealed=true;au.pause();
   const r={n:ep.n,t:ep.t,tOk:false,nOk:false,nOn:on.n,cOk:false,cOn:on.c,base:0,max:0};
   const parts=[];
@@ -1949,6 +1961,8 @@ $('#solveBtn').addEventListener('click',()=>{
   r.pts=Math.round(r.base*scale*f);
   S.total+=r.pts;S.log.push(r);
   if(S.party){r.who=S.player.name;S.player.total+=r.pts;S.player.log.push(r)}
+  if(r.tOk&&secs)r.s=secs;
+  const fNote=r.s?saveFast(S.mode,r.s,ep,S.party?S.player.name:''):'';
   const sNotes=updateStreaks(S.party?S.player.st:S.st,r);
   if(!S.party){const all=store.get('hsd_streak_cur',{});all[S.mode]={...S.st.cur};store.set('hsd_streak_cur',all);saveModeStreak(S.mode,S.st.best)}
   showStreaks();
@@ -1968,6 +1982,7 @@ $('#solveBtn').addEventListener('click',()=>{
     <div class="catsum${parts.every(p=>p[0])?' all':''}">${parts.filter(p=>p[0]).length} von ${parts.length} ${parts.length===1?'Kategorie':'Kategorien'} richtig</div>
     ${lines}
     <div class="ptsrow"><span class="muted">${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</span><span class="pts">+${r.pts}</span></div>
+    ${r.s?`<div class="snote"><img class="ii" src="ic/btn_uhr.webp" alt="" style="width:38px;height:38px"><span>Titel gelöst in ${secTxt(r.s)}${fNote?`<br><span style="color:var(--gold)">${fNote}</span>`:''}</span></div>`:''}
     ${S.party?partyBoard():''}
     ${sNotes.map(t=>{const k=t.startsWith('Titel')?'t':t.startsWith('Nummer')?'n':'c',v=stNow[k];return `<div class="snote">${chip(k,v,true)}${esc(t)}</div>`}).join('')}
     <div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="ibtn" id="moreBtn" aria-label="Ausschnitt noch einmal abspielen" style="flex:none;width:56px;height:56px">${I('play')}</button>
@@ -1977,6 +1992,36 @@ $('#solveBtn').addEventListener('click',()=>{
   $('#nextBtn').onclick=()=>{au.pause();more?nextRound():finish()};
 });
 
+/* ---------- Schnellste Lösungen: je Stufe und für die Buzzer-Runde die 5 besten Zeiten ---------- */
+const secTxt=x=>x<60?`${x.toFixed(1).replace('.',',')} s`:`${Math.floor(x/60)}:${String(Math.floor(x%60)).padStart(2,'0')} min`;
+function saveFast(key,s,ep,who){
+  const all=store.get('hsd_fast',{}),old=all[key]||[],e={s:Math.max(.1,Math.round(s*10)/10),n:ep.n??null,t:ep.t,who,d:Date.now()};
+  const same=x=>x.t===e.t&&x.n===e.n&&x.who===e.who;
+  if(old.some(x=>same(x)&&x.s<=e.s))return'';          // dieselbe Folge zählt nur mit der besten Zeit
+  const list=[...old.filter(x=>!same(x)),e].sort((a,b)=>a.s-b.s||a.d-b.d).slice(0,5),rank=list.indexOf(e)+1;
+  if(!rank)return'';
+  all[key]=list;store.set('hsd_fast',all);
+  if(rank>1)return`Platz ${rank} der schnellsten Lösungen`;
+  if(!old.length)return'Erste Bestzeit!';
+  return old[0].s>e.s?`Neuer Rekord! Bisher: ${secTxt(old[0].s)}`:'Bestzeit verbessert!';
+}
+function renderFast(){
+  const all=store.get('hsd_fast',{}),keys=[...Object.entries(MODES).map(([k,m])=>[k,m.name]),['buzzer','Buzzer-Runde']].filter(([k])=>all[k]&&all[k].length);
+  const box=$('#fastBox'),open=box.querySelector('details')?.open;
+  box.hidden=!keys.length;if(!keys.length){box.innerHTML='';return}
+  const ti=e=>`${e.n!=null?esc(e.n)+' – ':''}${esc(e.t)}`;
+  box.innerHTML=`<h3><img src="ic/btn_uhr.webp" alt=""> Schnellste Lösungen</h3>
+    <div class="mini">${keys.map(([k,n])=>{const e=all[k][0];return`<div><span>${n}${e.who?` · ${esc(e.who)}`:''}</span><b>${secTxt(e.s)}</b><small>${ti(e)} · ${dt(e.d)}</small></div>`}).join('')}</div>
+    <details${open?' open':''} style="margin-top:10px"><summary>Die 5 besten Zeiten je Stufe</summary>
+    ${keys.map(([k,n])=>`<h4>${n}</h4><ol>${all[k].map((e,i)=>`<li><span class="muted">${i+1}.</span><span>${ti(e)}${e.who?` <span class="muted">· ${esc(e.who)}</span>`:''}</span><b>${secTxt(e.s)}</b></li>`).join('')}</ol>`).join('')}
+    <p class="muted" style="font-size:13px;margin:10px 0">Gemessen ab dem ersten Abspielen, bis der richtige Titel gelöst ist. In der Buzzer-Runde bis zum Drücken.</p>
+    <button class="btn" id="fastDel">Bestzeiten löschen</button></details>`;
+}
+$('#fastBox').addEventListener('click',e=>{
+  const b=e.target.closest('#fastDel');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich alle Bestzeiten löschen?';return}
+  store.set('hsd_fast',{});renderFast();
+});
 function newStreak(){return{cur:{t:0,n:0,c:0},best:{t:0,n:0,c:0}}}
 /* Serie je Kategorie: richtig = +1, falsch = zurück auf 0, nicht gefragt = bleibt */
 function updateStreaks(st,r){
@@ -2125,7 +2170,7 @@ function bzRender(){
 function bzBuzz(i){
   const z=S.bz;if(!z||z.state!=='ready'||!z.heard||(S.tb&&!S.tb.includes(S.party[i])))return;
   au.pause();
-  z.state='count';z.who=i;z.cd=BZ_CD;
+  z.state='count';z.who=i;z.cd=BZ_CD;z.secs=S.cur.t0?(performance.now()-S.cur.t0)/1000:0;
   if(navigator.vibrate)navigator.vibrate(120);
   bzRender();
   const step=()=>{z.cd--;if(z.cd<=0){bzReveal();return}bzRender();S.bzT=setTimeout(step,1000)};
@@ -2148,7 +2193,7 @@ function bzReveal(){
 function bzDoneHtml(){
   const z=S.bz,last=S.tb?!topTie(S.tb):S.round>=S.rounds&&(S.tbAsked||!topTie());
   const who=z.who>=0?S.party[z.who].name:'';
-  const v=z.who<0?'<div class="verdict">Keiner wusste es.</div>':z.ok?`<div class="verdict ok">${esc(who)} bekommt ${BZ_PTS} Punkte!</div>`:`<div class="verdict no">Leider falsch, keine Punkte für ${esc(who)}.</div>`;
+  const v=z.who<0?'<div class="verdict">Keiner wusste es.</div>':z.ok?`<div class="verdict ok">${esc(who)} bekommt ${BZ_PTS} Punkte!${z.secs?`<div class="muted">Gebuzzert nach ${secTxt(z.secs)}${z.fast?` · <span style="color:var(--gold)">${z.fast}</span>`:''}</div>`:''}</div>`:`<div class="verdict no">Leider falsch, keine Punkte für ${esc(who)}.</div>`;
   return `${v}<button class="btn primary big" id="bzNext" style="width:100%">${I('arrow')} ${last?'Zum Ergebnis':'Nächstes Rätsel'}</button>`;
 }
 function bzJudge(ok){
@@ -2156,6 +2201,7 @@ function bzJudge(ok){
   const p=S.party[z.who],ep=S.cur.ep;
   z.ok=ok;z.state='done';S.bzDone++;
   if(ok)p.total+=BZ_PTS;
+  z.fast=ok&&z.secs?saveFast('buzzer',z.secs,ep,p.name):'';
   const r={n:ep.n,t:ep.t,tOk:ok,nOn:false,cOn:false,pts:ok?BZ_PTS:0,max:BZ_PTS};
   p.log.push(r);S.log.push({...r,who:p.name});
   $('#bzSol .judge').outerHTML=bzDoneHtml();
@@ -2216,7 +2262,7 @@ function finish(){
   saveModeStreak(m,S.st.best);
   $('#finalTxt').textContent+=newRec.length?` Neuer Serien-Rekord bei ${newRec.join(' und ')}!`:'';
   $('#finalStats').innerHTML+=`<div style="flex-basis:100%;max-width:none;background:none;border:0;padding:0"><span>Längste Serien</span><div class="bestrow">${['t','n','c'].filter(k=>k==='t'||opt.cats[k]).map(k=>chip(k,S.st.best[k])).join('')}</div></div>`;
-  $('#finalList').innerHTML=L.map(r=>`<div><span>${r.tOk?'✓':'✗'} ${r.n!=null?esc(r.n)+' – ':''}${esc(r.t)}</span><b>+${r.pts}</b></div>`).join('');
+  $('#finalList').innerHTML=L.map(r=>`<div><span>${r.tOk?'✓':'✗'} ${r.n!=null?esc(r.n)+' – ':''}${esc(r.t)}${r.s?` <small class="muted">${secTxt(r.s)}</small>`:''}</span><b>+${r.pts}</b></div>`).join('');
   boardMode=m;
 }
 function finishParty(){
@@ -2328,7 +2374,7 @@ $('#quitYes').addEventListener('click',()=>{$('#quitAsk').hidden=true;S.tbAsked=
 $('#quitAsk').addEventListener('click',e=>{if(e.target.id==='quitAsk')$('#quitAsk').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#quitAsk').hidden=true});
 $('#againBtn').addEventListener('click',()=>{$('#final').hidden=true;go('home')});
-const _rb=renderBoard;renderBoard=function(){_rb();renderRec()};
+const _rb=renderBoard;renderBoard=function(){_rb();renderRec();renderFast()};
 
 renderModes();
 renderKind();
