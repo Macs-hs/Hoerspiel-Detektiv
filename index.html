@@ -460,14 +460,25 @@ body:has(#game.rev,#buzz.judge,#final:not([hidden])) .wrap{padding:10px 8px}
 .res>.foot{margin-top:auto}
 .fk{background:rgba(30,18,86,.74);border:1px solid var(--edge);border-radius:18px;overflow:hidden}
 /* Kopf der Akte: wächst mit dem freien Platz, das Cover füllt seine Höhe */
-.res>.akte{flex:1 1 0;min-height:104px;max-height:210px;container-type:size}
+.res>.akte{flex:1 1 0;min-height:104px;max-height:430px;container-type:size}
 .akte>div{height:100%;padding:10px;display:flex;align-items:center;gap:12px}
 .akte .cv{width:min(calc(100cqh - 20px),49cqw);height:auto;aspect-ratio:1;object-fit:cover;flex:none;border-radius:13px;border:2px solid var(--edge);box-shadow:0 5px 16px rgba(0,0,0,.4)}
 .akte .nr{display:inline-block;padding:0 12px;border-radius:99px;background:var(--grad);color:#2a0b1c;font:700 clamp(15px,12cqh,20px)/1.45 Fredoka,sans-serif}
 .akte h3{margin:3px 0;font-size:clamp(15px,14cqh,23px);line-height:1.14;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .akte h3.long{font-size:clamp(13.5px,10.5cqh,18px);-webkit-line-clamp:4}
+.akte .info{flex:1;min-width:0}
 .akte .tm{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:14px;line-height:1.2}
 .akte .tm img{width:18px;height:18px}
+/* Genug Platz: großes Cover, Nummer, Zeit und Titel darunter. Sonst (volle Party, kleines Handy) nebeneinander. */
+@container (min-height:270px){
+  .akte>div{flex-direction:column;justify-content:center;gap:8px}
+  .akte .cv{width:min(calc(100cqh - 112px),94cqw)}
+  .akte .info{flex:none;width:100%;text-align:center}
+  .akte .nr{font-size:19px;vertical-align:middle}
+  .akte .tm{display:inline-flex;margin-left:8px;vertical-align:middle}
+  .akte h3{font-size:22px;margin:4px 0 0;-webkit-line-clamp:2}
+  .akte h3.long{font-size:18px;-webkit-line-clamp:2}
+}
 .fl{display:flex;align-items:center;gap:10px;padding:6px 12px;min-height:46px}
 .fl+.fl{border-top:1px solid var(--edge)}
 .fl>img{width:26px;height:26px;object-fit:contain;flex:none}
@@ -2090,7 +2101,7 @@ const placeIcon=pos=>`<img class="plc" src="ic/${PLACE[pos-1]||'r4_04'}.webp" al
 function placesOf(R){let pos=0,prev=null;return R.map((p,i)=>{if(p.total!==prev){pos=i+1;prev=p.total}return pos})}
 /* Kopf der Fallakte: Cover, Nummer, Titel und gebrauchte Zeit */
 function akte(ep,secs){
-  return `<div class="fk akte"><div>${ep.cover?`<img class="cv" src="${ep.cover}" alt="Cover der Folge">`:''}<div style="flex:1;min-width:0">${ep.n!=null?`<span class="nr">${esc(ep.n)}</span>`:''}<h3${ep.t.length>30?' class="long"':''}>${esc(ep.t)}</h3>${secs?`<span class="tm"><img src="ic/btn_uhr.webp" alt="Zeit">${secTxt(secs)}</span>`:''}</div></div></div>`;
+  return `<div class="fk akte"><div>${ep.cover?`<img class="cv" src="${ep.cover}" alt="Cover der Folge">`:''}<div class="info">${ep.n!=null?`<span class="nr">${esc(ep.n)}</span>`:''}${secs?`<span class="tm"><img src="ic/btn_uhr.webp" alt="Zeit">${secTxt(secs)}</span>`:''}<h3${ep.t.length>30?' class="long"':''}>${esc(ep.t)}</h3></div></div></div>`;
 }
 function partyBoard(me){
   const R=[...S.party].sort((a,b)=>b.total-a.total),top=Math.max(1,R[0].total),PL=placesOf(R);
