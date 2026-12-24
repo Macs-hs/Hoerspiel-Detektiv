@@ -467,6 +467,14 @@ body.playing #buzz:not(.judge) #bzDisc .spinner{animation:hsdspin 2.2s linear in
 #bzSol{margin-top:10px;text-align:center}
 #bzSol .bigcov{width:min(240px,70%);border-radius:20px;display:block;margin:0 auto 10px;border:2px solid var(--edge);box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #bzSol h3{font-size:21px;margin:0 0 4px}
+/* Auch die Auflösung der Buzzer-Runde passt auf eine Bildschirmseite */
+body:has(#buzz.judge){min-height:100dvh}
+body:has(#buzz.judge) .wrap{padding-top:10px;padding-bottom:10px}
+#buzz.judge{margin-top:0;padding-top:12px;padding-bottom:12px}
+#buzz.judge #bzHint{margin:0;min-height:0}
+#buzz.judge #bzRing{width:min(100%,30dvh)}
+#buzz.judge #bzSol .bigcov{width:clamp(80px,calc(70dvh - 340px),300px);aspect-ratio:1;object-fit:cover}
+#buzz.judge #bzSol .verdict{margin:6px 0}
 #bzSol .judge{display:flex;gap:12px;justify-content:center;margin-top:12px}
 #bzSol .judge .btn{flex:1;max-width:160px;min-height:54px;font-size:18px}
 #bzSol .verdict{font-weight:800;font-size:18px;margin:10px 0}
@@ -479,6 +487,51 @@ body[data-page=buzz] #bg::after{background:rgba(18,13,51,.6)}
 .catsum{width:max-content;max-width:100%;margin:-2px auto 12px;padding:5px 14px;border-radius:999px;background:rgba(26,16,74,.6);border:1px solid var(--edge);font-weight:700;font-size:14px;color:#ffd98a}
 .catsum.all{color:#8ff0b5;border-color:rgba(143,240,181,.5)}
 .ptsrow{display:flex;justify-content:space-between;align-items:center;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:8px 18px;margin-bottom:8px}
+/* Auflösung passt immer auf eine Bildschirmseite: alles ist kompakt, das Cover nimmt den Platz, der übrig bleibt */
+body:has(#game.rev){min-height:100dvh}
+body:has(#game.rev) .wrap{padding-bottom:10px;padding-top:10px}
+#game.rev{display:flex;flex-direction:column;margin-top:0;min-height:calc(100dvh - 20px);padding-bottom:12px}
+#game.rev .gbody{margin-top:54px;flex:1;display:flex;flex-direction:column}
+#game.rev #result{flex:1;display:flex;flex-direction:column}
+#result .res{flex:1;display:flex;flex-direction:column;justify-content:center;gap:7px}
+#result .res>*{margin:0;flex:none}
+#result .covbox{flex:1 1 0;min-height:80px;max-height:330px;container-type:size;display:flex;align-items:center;justify-content:center}
+#result .covbox .bigcov{width:min(calc(100cqh - 6px),86cqw)!important;height:auto;aspect-ratio:1;object-fit:cover;margin:0!important;border-radius:18px;box-shadow:0 6px 22px rgba(0,0,0,.45)}
+#result .ttl{display:flex;align-items:center;justify-content:center;gap:10px;text-align:start}
+#result .ttl .resnr{margin:0;flex:none;font-size:20px;padding:1px 12px}
+#result .ttl h3{margin:0;font-size:18px;overflow-wrap:anywhere}
+#result .eval{gap:5px}
+#result .ev{grid-template-columns:28px minmax(0,1fr) auto;padding:5px 12px 5px 7px;border-radius:14px;min-height:46px}
+#result .evi img.ii{width:28px;height:28px;display:block}
+#result .evt{gap:0}
+#result .evt small{font-size:11px;line-height:1.3}
+#result .evt b{font-size:15px;line-height:1.2}
+#result .evt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#result .ev.good .evt b{-webkit-line-clamp:1}
+#result .evp{font-size:18px}
+#result .ev:has(.mini-cov) .evt{flex-direction:row;align-items:center;justify-content:space-between}
+#result .mini-cov{width:36px;height:36px;border-radius:7px}
+#result .ptsrow{padding:3px 16px;text-align:start}
+#result .ptsrow .muted{font-size:12px;display:block;line-height:1.3}
+#result .ptsrow b{font-size:14px;color:#ffd98a}
+#result .ptsrow b.all{color:#8ff0b5}
+#result .pts{font-size:28px;line-height:1.3}
+.notes{display:flex;flex-wrap:wrap;gap:5px}
+.notes>.wide{flex-basis:100%}
+.notes>span{flex:1 1 auto;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;padding:3px 9px 3px 5px;min-height:30px;border-radius:999px;background:rgba(26,16,74,.55);border:1px solid var(--edge);font-weight:700;font-size:12.5px;line-height:1.2}
+.notes .lost{font-size:11.5px}
+.notes img{width:20px;height:20px;object-fit:contain;flex:none}
+.notes em{font-style:normal;color:var(--gold)}
+.notes .lost{color:var(--mute)}.notes .lost img{filter:grayscale(.8)}
+#result .pboard{padding:6px 8px;gap:2px 8px;border-radius:14px}
+#result .pboard.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#result .pbhead,#result .pbbar{display:none}
+#result .pbrow{grid-template-columns:22px minmax(0,1fr) auto;gap:0 6px;padding:1px 6px;font-size:14px}
+#result .pbrow .plc{width:22px;height:22px}
+#result .pbp{font-size:15px}
+#result .btnrow{display:flex;gap:10px;align-items:center}
+#result #moreBtn{flex:none;width:50px;height:50px;padding:0}#result #moreBtn img.ii{width:50px;height:50px}
+#result #nextBtn{flex:1;min-height:48px}
 .pts{font:700 34px Fredoka,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .snote{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:rgba(26,16,74,.55);border:1px solid var(--edge);border-radius:999px;padding:6px 14px 6px 6px;margin-bottom:6px;font-weight:700;text-align:start}
 .snote b{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 16px Fredoka,sans-serif;background:#ffc857;color:#4a2a00}
@@ -1975,18 +2028,19 @@ $('#solveBtn').addEventListener('click',()=>{
   $('#result').hidden=false;
   const more=S.party?partyMore():S.round<S.rounds;
   const stNow=(S.party?S.player.st:S.st).cur;
+  const good=parts.filter(p=>p[0]).length;
+  const notes=(r.s?`<span class="wide"><img src="ic/btn_uhr.webp" alt="">${fNote?`${secTxt(r.s)} <em>${fNote}</em>`:`Gelöst in ${secTxt(r.s)}`}</span>`:'')+sNotes.map(t=>{
+    const k=t.startsWith('Titel')?'t':t.startsWith('Nummer')?'n':'c',lost=t.includes('gerissen');
+    return `<span class="${lost?'lost':''}" title="${esc(t)}"><img src="ic/${SKICON[k]}.webp" alt="">${LABEL[k]} ${lost?'gerissen':`${stNow[k]}×`}</span>`}).join('');
   $('#result').innerHTML=`<div class="res">
-    ${ep.cover?`<img class="bigcov" src="${ep.cover}" alt="Cover der Folge">`:''}
-    ${ep.n!=null?`<div class="resnr">${esc(ep.n)}</div>`:''}
-    <h3>${esc(ep.t)}</h3>
-    <div class="catsum${parts.every(p=>p[0])?' all':''}">${parts.filter(p=>p[0]).length} von ${parts.length} ${parts.length===1?'Kategorie':'Kategorien'} richtig</div>
+    ${ep.cover?`<div class="covbox"><img class="bigcov" src="${ep.cover}" alt="Cover der Folge"></div>`:''}
+    <div class="ttl">${ep.n!=null?`<div class="resnr">${esc(ep.n)}</div>`:''}<h3>${esc(ep.t)}</h3></div>
     ${lines}
-    <div class="ptsrow"><span class="muted">${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</span><span class="pts">+${r.pts}</span></div>
-    ${r.s?`<div class="snote"><img class="ii" src="ic/btn_uhr.webp" alt="" style="width:38px;height:38px"><span>Titel gelöst in ${secTxt(r.s)}${fNote?`<br><span style="color:var(--gold)">${fNote}</span>`:''}</span></div>`:''}
+    <div class="ptsrow"><span><b class="${good===parts.length?'all':''}">${good} von ${parts.length} richtig</b><span class="muted">${r.base}${scale!==1?` × ${fmt(scale)}`:''} × ${fmt(f)}</span></span><span class="pts">+${r.pts}</span></div>
+    ${notes?`<div class="notes">${notes}</div>`:''}
     ${S.party?partyBoard():''}
-    ${sNotes.map(t=>{const k=t.startsWith('Titel')?'t':t.startsWith('Nummer')?'n':'c',v=stNow[k];return `<div class="snote">${chip(k,v,true)}${esc(t)}</div>`}).join('')}
-    <div class="row" style="margin-top:12px;flex-wrap:nowrap"><button class="ibtn" id="moreBtn" aria-label="Ausschnitt noch einmal abspielen" style="flex:none;width:56px;height:56px">${I('play')}</button>
-    <button class="btn primary" id="nextBtn" style="flex:1;min-height:54px">${I('arrow')} ${more?(S.party?`${esc(nextPlayer().name)} ist dran`:'Weiter'):'Zum Ergebnis'}</button></div></div>`;
+    <div class="btnrow"><button class="ibtn" id="moreBtn" aria-label="Ausschnitt noch einmal abspielen">${I('play')}</button>
+    <button class="btn primary" id="nextBtn">${I('arrow')} ${more?(S.party?`${esc(nextPlayer().name)} ist dran`:'Weiter'):'Zum Ergebnis'}</button></div></div>`;
   showScore();
   $('#moreBtn').onclick=toggle;
   $('#nextBtn').onclick=()=>{au.pause();more?nextRound():finish()};
@@ -2057,7 +2111,7 @@ const placeIcon=pos=>`<img class="plc" src="ic/${PLACE[pos-1]||'r4_04'}.webp" al
 function placesOf(R){let pos=0,prev=null;return R.map((p,i)=>{if(p.total!==prev){pos=i+1;prev=p.total}return pos})}
 function partyBoard(){
   const R=[...S.party].sort((a,b)=>b.total-a.total),top=Math.max(1,R[0].total);
-  return `<div class="pboard"><div class="pbhead"><span>${esc(S.player.name)} hat jetzt</span><b>${S.player.total} Punkte</b></div>
+  return `<div class="pboard${R.length>3?' two':''}"><div class="pbhead"><span>${esc(S.player.name)} hat jetzt</span><b>${S.player.total} Punkte</b></div>
     ${(PL=>R.map((p,i)=>`<div class="pbrow${p===S.player?' me':''}">${placeIcon(PL[i])}<span class="pbn">${esc(p.name)}</span><span class="pbp">${p.total}</span><span class="pbbar"><i style="width:${Math.round(p.total/top*100)}%"></i></span></div>`).join(''))(placesOf(R))}</div>`;
 }
 function showScore(){
