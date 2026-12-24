@@ -859,7 +859,7 @@ function updateStart(){
   $('#buzzStartBtn').hidden=$('#buzzInfo').hidden=!party.on;
   $('#buzzStartBtn').disabled=!episodes.length||named<2;
 }
-$('#kindSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;party.on=b.dataset.k==='party';saveParty();renderKind();boardMode=party.on?'party':mode;renderBoard()});
+$('#kindSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;party.on=b.dataset.k==='party';saveParty();renderKind();boardMode=party.on?'party':mode;renderBoard();preFirst()});
 $('#players').addEventListener('input',e=>{const i=e.target.dataset.p;if(i==null)return;party.players[+i].name=e.target.value;saveParty();updateStart();
   const av=e.target.parentElement.querySelector('.av');if(av)av.textContent=(e.target.value.trim()[0]||String(+i+1)).toUpperCase()});
 $('#players').addEventListener('click',e=>{
@@ -881,6 +881,7 @@ $('#modeBox').addEventListener('click',e=>{
   const k=b.dataset.m;
   if(chosen===k){chosen=null}else{chosen=k;mode=k;store.set('hsd_mode2',mode);boardMode=mode;renderBoard()}
   renderModes();
+  preFirst();
 });
 
 /* Cover-Zoom für die Auswahl */
@@ -1321,6 +1322,7 @@ async function driveLoad(){
   DRIVE.files=files;
   store.set('hsd_dfiles',files.map(({id,name,mimeType,size,thumbnailLink,folderName})=>({id,name,mimeType,size,thumbnailLink,folderName})));
   await driveBuild();
+  preFirst();
 }
 async function driveBuild(){
   const files=DRIVE.files||[];
@@ -1358,7 +1360,7 @@ function afterLogin(auto){
   const inGame=!$('#game').hidden||!$('#buzz').hidden;
   if(LOAD.list)return;                       // Ordner wird ohnehin gerade neu gelesen
   if(!inGame&&DRIVE.on&&DRIVE.folder&&!(auto&&episodes.length)){driveLoad();return}   // Liste mit frischen Bild-Links neu holen
-  driveCovers();musicPreload();
+  preFirst();driveCovers();musicPreload();
   if(musicScene)setMusic(musicScene,true);
 }
 async function driveImage(f){
@@ -1452,14 +1454,14 @@ async function fetchPiece(ep,tr,offsetSec){
   return{lo,hi,off:offsetSec,blob:await r.blob()};
 }
 /* Nächste Folge schon laden, während die aktuelle läuft. S.next = {ep, idx, fid, job}; job liefert das Stück oder null. */
-function preNext(){
+function preNext(first=false){
   // Im Hintergrund darf nie ein Anmeldefenster aufgehen: nur laden, wenn die Anmeldung noch gut eine Minute gilt
   const safe=()=>tokenOk()&&gTokenExp-Date.now()>60000;
-  if(S.next||!(S.tb||S.round<S.rounds)||!safe())return;
-  const nx=S.next={taken:false},bad=new Set();
+  if(S.next||!(first||S.tb||S.round<S.rounds)||!safe())return;
+  const nx=S.next={taken:false},bad=new Set(),used=first?new Set():S.used;
   const choose=()=>{
-    let pool=episodes.filter(e=>!S.used.has(e.key)&&!bad.has(e.key));
-    if(!pool.length)pool=episodes.filter(e=>e.key!==S.cur.ep.key&&!bad.has(e.key));
+    let pool=episodes.filter(e=>!used.has(e.key)&&!bad.has(e.key));
+    if(!pool.length)pool=episodes.filter(e=>e.key!==S.cur?.ep.key&&!bad.has(e.key));
     if(!pool.length)return false;
     nx.ep=pool[rand(pool.length)];nx.idx=rand(nx.ep.tracks.length);nx.fid=nx.ep.tracks[nx.idx].drive?.id;
     return true;
@@ -1481,6 +1483,10 @@ function preNext(){
     if(S.next===nx)S.next=null;
     return null;
   })();
+}
+/* Schon auf der Startseite das erste Hörspiel laden, sobald eine Stufe oder der Party-Modus gewählt ist */
+function preFirst(){
+  if(!$('#setup').hidden&&(chosen||party.on)&&episodes.length)preNext(true);
 }
 /* Folge für die neue Runde: die vorgeladene, sonst zufällig */
 function drawEp(){
@@ -1598,7 +1604,7 @@ renderFails();
 musicScene='home';
 if(DRIVE.on){
   const cached=store.get('hsd_dfiles',null);
-  if(cached&&cached.length){DRIVE.files=cached;driveBuild().then(()=>{driveStatus(tokenOk()?`Verbunden: ${episodes.length} Folgen.`:`${episodes.length} Folgen gemerkt. Beim Spielstart wird die Verbindung zu Google kurz erneuert.`);showDriveUI()})}
+  if(cached&&cached.length){DRIVE.files=cached;driveBuild().then(()=>{preFirst();driveStatus(tokenOk()?`Verbunden: ${episodes.length} Folgen.`:`${episodes.length} Folgen gemerkt. Beim Spielstart wird die Verbindung zu Google kurz erneuert.`);showDriveUI()})}
 }
 
 /* Anmeldung gleich beim Öffnen erneuern. Browser blockieren Fenster ohne Antippen oft,
@@ -1606,19 +1612,21 @@ if(DRIVE.on){
 {
   const want=()=>store.get('hsd_gauto',true)&&DRIVE.on&&!!store.get('hsd_ghint','')&&!tokenOk()&&navigator.onLine;
   const done=ok=>{if(ok===true){showDriveUI();driveStatus(`Verbunden: ${episodes.length} Folgen.`);renderLoad()}};
-  const onTap=()=>addEventListener('click',function tap(e){
-    if(!want()){removeEventListener('click',tap,true);return}
-    if($('#setup').hidden||e.target.closest('#goBtn,#startBtn,#buzzStartBtn,#driveHomeBtn,[data-go]'))return;
-    removeEventListener('click',tap,true);
-    driveConnect(true).then(done);
+  // Bleibt aktiv, solange die Seite offen ist: Die Anmeldung kann auch ablaufen, während man auf der Startseite ist
+  let tapOn=false,asked=false;
+  const onTap=()=>{tapOn=true};
+  addEventListener('click',e=>{
+    if(!tapOn||asked||!want()||$('#setup').hidden||e.target.closest('#goBtn,#startBtn,#buzzStartBtn,#driveHomeBtn,[data-go]'))return;
+    asked=true;                                // abgebrochen: nicht bei jedem Tipp wieder fragen
+    driveConnect(true).then(ok=>{if(ok===true)asked=false;done(ok)});
   },true);
   const chk=$('#autoChk');chk.checked=store.get('hsd_gauto',true);
   chk.addEventListener('change',()=>{store.set('hsd_gauto',chk.checked);store.set('hsd_gblock',0)});
   if(want()){
     const n=store.get('hsd_gblock',0);
     if(n>=3)loadGis().then(onTap,()=>{});
-    else driveConnect(true).then(ok=>{if(ok==='blocked'){store.set('hsd_gblock',n+1);onTap()}else done(ok)});
-  }
+    else driveConnect(true).then(ok=>{if(ok==='blocked'){store.set('hsd_gblock',n+1);onTap()}else{if(ok===true)onTap();done(ok)}});
+  }else onTap();
 }
 
 /* ---------- Titel vergleichen (Tippfehler erlaubt) ---------- */
@@ -1673,7 +1681,7 @@ function startGame(){
   S.mode=mode;S.cfg=cfgFor(mode);
   const n=S.party?S.party.length:1;
   S.rounds=opt.rounds?(S.party?opt.rounds*n:Math.min(opt.rounds,episodes.length)):Infinity;
-  S.round=0;S.total=0;S.used=new Set();S.next=null;S.log=[];
+  S.round=0;S.total=0;S.used=new Set();S.log=[];
   S.st=newStreak();
   if(!S.party){const cur=store.get('hsd_streak_cur',{})[mode];if(cur){S.st.cur={t:cur.t||0,n:cur.n||0,c:cur.c||0};S.st.best={...S.st.cur}}}
   if(S.party)S.party.forEach(p=>p.st=newStreak());
@@ -2150,7 +2158,7 @@ function startBuzz(){
   S.party=party.players.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),mode:p.mode,total:0,log:[],st:newStreak()}));
   S.mode='anfaenger';S.cfg=cfgFor('anfaenger');
   S.rounds=opt.rounds?opt.rounds:Infinity;
-  S.round=0;S.total=0;S.used=new Set();S.next=null;S.log=[];S.bzDone=0;
+  S.round=0;S.total=0;S.used=new Set();S.log=[];S.bzDone=0;
   $('#setup').hidden=true;$('#settings').hidden=true;$('#final').hidden=true;$('#game').hidden=true;$('#buzz').hidden=false;
   setPage('buzz');window.scrollTo(0,0);
   bzNext();
