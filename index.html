@@ -1383,38 +1383,87 @@ async function driveInfo(f){
   driveMeta.set(f.id,info);return info;
 }
 /* Ein Stück von gut einer Minute laden und abspielbar machen */
+async function fetchPiece(ep,tr,offsetSec){
+  const f=tr.drive,isMp3=/mpeg|mp3/.test(f.mimeType)||/\.mp3$/i.test(f.name),url=`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`;
+  if(!isMp3){
+    // andere Formate lassen sich nicht stückweise abspielen: ganze Datei laden
+    const r=await gfetch(url);
+    if(!r.ok)throw new Error('Datei '+r.status);
+    return{whole:true,blob:await r.blob()};
+  }
+  const info=await driveInfo(f),d=info.dur,idx=ep.tracks.indexOf(tr),n=ep.tracks.length;
+  let lo=idx===0?Math.min(90,d*0.15):3,hi=(idx===n-1?d-Math.min(120,d*0.15):d-3)-60;
+  if(hi<=lo){lo=0;hi=Math.max(0,d-60)}
+  if(offsetSec==null)offsetSec=lo+Math.random()*(hi-lo);
+  let s=Math.floor(info.start+offsetSec*info.bps),e=s+Math.ceil(85*info.bps);
+  if(info.size){s=Math.max(info.start,Math.min(s,info.size-Math.ceil(20*info.bps)));s=Math.max(0,s);e=Math.min(info.size-1,e)}
+  const r=await gfetch(url,{headers:{Range:`bytes=${s}-${e}`}});
+  if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
+  return{lo,hi,off:offsetSec,blob:await r.blob()};
+}
+/* Nächste Folge schon laden, während die aktuelle läuft. S.next = {ep, idx, fid, job}; job liefert das Stück oder null. */
+function preNext(){
+  // Im Hintergrund darf nie ein Anmeldefenster aufgehen: nur laden, wenn die Anmeldung noch gut eine Minute gilt
+  const safe=()=>tokenOk()&&gTokenExp-Date.now()>60000;
+  if(S.next||!(S.tb||S.round<S.rounds)||!safe())return;
+  const nx=S.next={taken:false},bad=new Set();
+  const choose=()=>{
+    let pool=episodes.filter(e=>!S.used.has(e.key)&&!bad.has(e.key));
+    if(!pool.length)pool=episodes.filter(e=>e.key!==S.cur.ep.key&&!bad.has(e.key));
+    if(!pool.length)return false;
+    nx.ep=pool[rand(pool.length)];nx.idx=rand(nx.ep.tracks.length);nx.fid=nx.ep.tracks[nx.idx].drive?.id;
+    return true;
+  };
+  if(!choose()){S.next=null;return}
+  nx.job=(async()=>{
+    for(let i=0;i<4;i++){
+      const tr=nx.ep.tracks[nx.idx];
+      if(!tr.drive)return null;                // liegt auf dem Gerät, lädt sofort
+      if(!safe())break;
+      try{return await fetchPiece(nx.ep,tr)}
+      catch(err){
+        if(nx.taken||S.next!==nx)return null;  // Runde läuft schon: driveClip versucht es selbst noch einmal
+        if(!/^(Datei|kein MP3)/.test(err.message))break;
+        logFail(tr.drive.name,err.message);bad.add(nx.ep.key);
+        if(!choose())break;
+      }
+    }
+    if(S.next===nx)S.next=null;
+    return null;
+  })();
+}
+/* Folge für die neue Runde: die vorgeladene, sonst zufällig */
+function drawEp(){
+  const nx=S.next;S.next=null;
+  let pool=episodes.filter(e=>!S.used.has(e.key));
+  if(!pool.length){S.used.clear();pool=episodes}
+  let ep=nx&&pool.find(e=>e.key===nx.ep.key),pre=null;
+  if(ep){nx.taken=true;if(ep.tracks[nx.idx]&&ep.tracks[nx.idx].drive?.id===nx.fid)pre=nx}
+  else ep=pool[rand(pool.length)];
+  S.used.add(ep.key);
+  return{ep,pre};
+}
 async function driveClip(c,tr,auto,offsetSec){
-  const f=tr.drive,isMp3=/mpeg|mp3/.test(f.mimeType)||/\.mp3$/i.test(f.name);
+  const f=tr.drive;
   try{
-    if(!isMp3){
-      // andere Formate lassen sich nicht stückweise abspielen: ganze Datei laden
-      const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`);
-      const blob=await r.blob();if(c!==S.cur)return;
-      c.drive=false;if(c.url)URL.revokeObjectURL(c.url);c.url=URL.createObjectURL(blob);
+    const pre=c.pre;c.pre=null;
+    const p=(pre&&await pre.job)||await fetchPiece(c.ep,tr,offsetSec);
+    if(c!==S.cur)return;
+    if(c.url)URL.revokeObjectURL(c.url);
+    if(p.whole){
+      c.drive=false;c.url=URL.createObjectURL(p.blob);
       au.pause();au.src=c.url;au.load();
-      au.onloadedmetadata=()=>{const d=au.duration||0;let lo=Math.min(90,d*0.15),hi=d-Math.min(120,d*0.15)-60;if(hi<=lo){lo=0;hi=Math.max(0,d-60)}c.lo=lo;c.hi=hi;c.offset=lo+Math.random()*(hi-lo);$('#playBtn').disabled=false;label();if(auto)play()};
+      au.onloadedmetadata=()=>{const d=au.duration||0;let lo=Math.min(90,d*0.15),hi=d-Math.min(120,d*0.15)-60;if(hi<=lo){lo=0;hi=Math.max(0,d-60)}c.lo=lo;c.hi=hi;c.offset=lo+Math.random()*(hi-lo);$('#playBtn').disabled=false;label();if(auto)play();preNext()};
       return;
     }
-    const info=await driveInfo(f),d=info.dur,idx=c.ep.tracks.indexOf(tr),n=c.ep.tracks.length;
-    let lo=idx===0?Math.min(90,d*0.15):3,hi=(idx===n-1?d-Math.min(120,d*0.15):d-3)-60;
-    if(hi<=lo){lo=0;hi=Math.max(0,d-60)}
-    c.lo=lo;c.hi=hi;
-    if(offsetSec==null)offsetSec=lo+Math.random()*(hi-lo);
-    let s=Math.floor(info.start+offsetSec*info.bps),e=s+Math.ceil(85*info.bps);
-    if(info.size){s=Math.max(info.start,Math.min(s,info.size-Math.ceil(20*info.bps)));s=Math.max(0,s);e=Math.min(info.size-1,e)}
-    const r=await gfetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{headers:{Range:`bytes=${s}-${e}`}});
-    if(!(r.ok||r.status===206))throw new Error('Datei '+r.status);
-    const blob=await r.blob();
-    if(c!==S.cur)return;
-    c.fileOff=offsetSec;
-    if(c.url)URL.revokeObjectURL(c.url);
-    c.url=URL.createObjectURL(new Blob([blob],{type:'audio/mpeg'}));
+    c.lo=p.lo;c.hi=p.hi;c.fileOff=p.off;
+    c.url=URL.createObjectURL(new Blob([p.blob],{type:'audio/mpeg'}));
     au.pause();au.src=c.url;au.load();
-    au.onloadedmetadata=()=>{c.offset=0.4;c.lastT=null;$('#playBtn').disabled=false;label();if(auto)play()};
+    au.onloadedmetadata=()=>{c.offset=0.4;c.lastT=null;$('#playBtn').disabled=false;label();if(auto)play();preNext()};
   }catch(err){
     if(c!==S.cur)return;
     if(err.message!=='auth'){
-      if(!c.retried){c.retried=true;driveMeta.delete(f.id);driveClip(c,tr,auto,c.lo||0);return}
+      if(!c.retried){c.retried=true;driveMeta.delete(f.id);driveClip(c,tr,auto);return}
       logFail(f.name,err.message);
       if((c.swaps||0)<5){swapEpisode(c,f.name);return}
     }
@@ -1440,7 +1489,7 @@ $('#bcClear').addEventListener('click',async()=>{await BC.clear();bcInfo()});
 bcInfo();
 document.addEventListener('click',e=>{if(e.target.id==='failClear'){store.set('hsd_failed',[]);renderFails()}});
 function swapEpisode(c,failName){
-  let pool=episodes.filter(e=>e!==c.ep&&!S.used.has(e.key));
+  let pool=episodes.filter(e=>e!==c.ep&&!S.used.has(e.key)&&e.key!==S.next?.ep?.key);
   if(!pool.length)pool=episodes.filter(e=>e!==c.ep);
   if(!pool.length)return;
   const ep=pool[rand(pool.length)];S.used.add(ep.key);
@@ -1574,7 +1623,7 @@ function startGame(){
   S.mode=mode;S.cfg=cfgFor(mode);
   const n=S.party?S.party.length:1;
   S.rounds=opt.rounds?(S.party?opt.rounds*n:Math.min(opt.rounds,episodes.length)):Infinity;
-  S.round=0;S.total=0;S.used=new Set();S.log=[];
+  S.round=0;S.total=0;S.used=new Set();S.next=null;S.log=[];
   S.st=newStreak();
   if(!S.party){const cur=store.get('hsd_streak_cur',{})[mode];if(cur){S.st.cur={t:cur.t||0,n:cur.n||0,c:cur.c||0};S.st.best={...S.st.cur}}}
   if(S.party)S.party.forEach(p=>p.st=newStreak());
@@ -1595,10 +1644,8 @@ function nextRound(){
     $('#turnInfo').textContent=p.name;
     $('#modeInfo').innerHTML=lvImg(p.mode);$('#modeInfo').title=MODES[p.mode].name;$('#modeInfo').setAttribute('aria-label','Stufe: '+MODES[p.mode].name);
   }
-  let pool=episodes.filter(e=>!S.used.has(e.key));
-  if(!pool.length){S.used.clear();pool=episodes}
-  const ep=pool[rand(pool.length)];S.used.add(ep.key);
-  S.cur={ep,hints:new Set(),longs:0,rerolls:0,listened:0,lastT:null,tStart:null,clipLen:lenOf(S.mode),offset:0,revealed:false,pick:{},opts:{}};
+  const{ep,pre}=drawEp();
+  S.cur={ep,pre,hints:new Set(),longs:0,rerolls:0,listened:0,lastT:null,tStart:null,clipLen:lenOf(S.mode),offset:0,revealed:false,pick:{},opts:{}};
   if(S.party){
     const n=S.party.length,r=Math.ceil(S.round/n);
     $('#roundInfo').textContent=S.tb?'Stechen':S.rounds===Infinity?`${r}`:`${r}/${S.rounds/n}`;
@@ -1714,7 +1761,7 @@ $('#guessBox').addEventListener('input',e=>{
 /* ---------- Ausschnitt ---------- */
 function prepareClip(auto=false){
   const c=S.cur,tr=c.ep.tracks;
-  const idx=rand(tr.length);
+  const idx=c.pre?c.pre.idx:rand(tr.length);
   c.track=idx;c.lo=null;
   $('#playBtn').disabled=true;$('#playBtn').innerHTML=I('play');$('#playBtn').setAttribute('aria-label','Ausschnitt wird geladen');
   if(tr[idx].drive){c.drive=true;c.trackObj=tr[idx];au.pause();driveClip(c,tr[idx],auto);return}
@@ -1731,6 +1778,7 @@ function prepareClip(auto=false){
     c.offset=lo+Math.random()*(hi-lo);
     $('#playBtn').disabled=false;label();
     if(auto)play();
+    preNext();
   };
   au.onerror=()=>{$('#playBtn').innerHTML=I('x');$('#playBtn').setAttribute('aria-label','Datei lässt sich nicht abspielen');$('#playBtn').title='Datei lässt sich nicht abspielen'};
 }
@@ -2010,7 +2058,7 @@ function startBuzz(){
   S.party=party.players.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),mode:p.mode,total:0,log:[],st:newStreak()}));
   S.mode='anfaenger';S.cfg=cfgFor('anfaenger');
   S.rounds=opt.rounds?opt.rounds:Infinity;
-  S.round=0;S.total=0;S.used=new Set();S.log=[];S.bzDone=0;
+  S.round=0;S.total=0;S.used=new Set();S.next=null;S.log=[];S.bzDone=0;
   $('#setup').hidden=true;$('#settings').hidden=true;$('#final').hidden=true;$('#game').hidden=true;$('#buzz').hidden=false;
   setPage('buzz');window.scrollTo(0,0);
   bzNext();
@@ -2021,10 +2069,8 @@ function bzNext(){
   S.round++;
   setMusic(null);clearTimeout(S.bzT);
   window.scrollTo(0,0);
-  let pool=episodes.filter(e=>!S.used.has(e.key));
-  if(!pool.length){S.used.clear();pool=episodes}
-  const ep=pool[rand(pool.length)];S.used.add(ep.key);
-  S.cur={ep,hints:new Set(),longs:0,rerolls:0,listened:0,lastT:null,tStart:null,clipLen:80,offset:0,revealed:false,pick:{},opts:{}};
+  const{ep,pre}=drawEp();
+  S.cur={ep,pre,hints:new Set(),longs:0,rerolls:0,listened:0,lastT:null,tStart:null,clipLen:80,offset:0,revealed:false,pick:{},opts:{}};
   S.bz={state:'ready',who:-1,cd:0,ok:null,heard:false};
   $('#bzRound').textContent=S.tb?'Stechen':S.rounds===Infinity?`Runde ${S.round}`:`${S.round}/${S.rounds}`;
   $('#bzSol').hidden=true;$('#bzSol').innerHTML='';$('#bzCtrl').hidden=false;
