@@ -240,7 +240,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   </details>
   <div class="sep"></div>
   <h3 class="sh">Folgen vom Gerät laden</h3>
-  <p class="muted">Wähle deine MP3- oder M4A-Dateien und deine Cover-Bilder (PNG oder JPG) aus. Der Dateiname eines Covers muss mit der Folgennummer beginnen, z. B. „042.png“. Cover, die in den MP3s eingebettet sind, werden nicht verwendet. Alles bleibt auf deinem Gerät und wird nirgends hochgeladen.</p>
+  <p class="muted">Wähle deine MP3- oder M4A-Dateien und deine Cover-Bilder (PNG oder JPG) aus. Der Dateiname eines Covers muss mit der Folgennummer beginnen, z. B. „042.png“. Cover, die in den MP3s eingebettet sind, werden nicht verwendet. Alles bleibt auf deinem Gerät und wird nirgends hochgeladen. Mit „Ganzen Ordner wählen“ kannst du danach einzelne Unterordner abwählen, zum Beispiel Special-Folgen.</p>
   <div class="row">
     <label class="btn primary">Dateien wählen<input type="file" id="fileIn" multiple hidden></label>
     <label class="btn">Ganzen Ordner wählen<input type="file" id="dirIn" webkitdirectory multiple hidden></label>
@@ -249,6 +249,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
   <label class="sw"><input type="checkbox" id="saveChk"> <span><b>Auf diesem Gerät speichern</b><br><span class="muted">Die Dateien bleiben in diesem Browser gespeichert und sind beim nächsten Öffnen automatisch da. Ausschalten löscht die gespeicherten Kopien, nicht deine Originale.</span></span></label>
   <p id="storeInfo" class="muted"></p>
   <p id="loadStatus" class="muted" aria-live="polite">Noch keine Folgen geladen.</p>
+  <div id="localFolders"></div>
   <div id="missing" class="miss"></div>
   <details id="listBox" hidden>
     <summary>Erkannte Folgen prüfen und korrigieren</summary>
@@ -1129,6 +1130,18 @@ const BC={
   async count(){try{const db=await this.open();return await new Promise(res=>{const q=db.transaction('blobs').objectStore('blobs').count();q.onsuccess=()=>res(q.result);q.onerror=()=>res(0)})}catch(e){return 0}}
 };
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+/* Ordner der Folgen vom Gerät: der innerste Ordner, der nicht selbst eine einzelne Folge
+   („042 - Titel“, „Folge 42“) oder eine CD ist. '' = ohne Ordner ausgewählt */
+const NO_DIR='(Einzeln gewählte Dateien)';
+const storedDir=new WeakMap();
+function fileDir(f){
+  if(storedDir.has(f))return storedDir.get(f);
+  const dirs=(f.webkitRelativePath||'').split('/').slice(0,-1);
+  while(dirs.length>1&&/^\s*((folge|nr\.?|cd|disc|teil)\s*\d{1,3}(?!\d)|\d{3}(?![\da-zäöü])|\d{1,2}\s*([-–_.:)]|$))/i.test(dirs[dirs.length-1]))dirs.pop();
+  return dirs.pop()||'';
+}
+let localExcl=store.get('hsd_lexcl',[]);
+const localOut=f=>localExcl.includes(fileDir(f)||NO_DIR);
 const DB={
   db:null,
   open(){
@@ -1147,7 +1160,7 @@ const DB={
       t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
     });
   },
-  put(f){return this.tx('readwrite',s=>s.put({id:f.name+'|'+f.size,name:f.name,type:f.type,blob:f}))},
+  put(f){return this.tx('readwrite',s=>s.put({id:f.name+'|'+f.size,name:f.name,type:f.type,blob:f,dir:fileDir(f)}))},
   all(){return this.tx('readonly',s=>s.getAll())},
   clear(){return this.tx('readwrite',s=>s.clear())}
 };
@@ -1228,23 +1241,33 @@ async function loadFiles(list,fromStore=false){
     const key=album||(lead?'nr'+parseInt(lead,10):f.name);
     if(!groups.has(key))groups.set(key,{key,label:album||f.name,tracks:[],cover:null});
     const g=groups.get(key);
-    if(g.tracks.some(t=>t.file.name===f.name&&t.file.size===f.size))continue;
-    g.tracks.push({file:f,no:parseInt(tags.TRCK)||null});
+    const label=album||f.name,old=g.tracks.find(t=>t.file.name===f.name&&t.file.size===f.size);
+    if(old){if(fileDir(f))old.file=f;continue}   // schon da: nur den Ordner nachtragen
+    g.tracks.push({file:f,label,no:parseInt(tags.TRCK)||null});
   }
   LOAD.read={done:0,total:0};
   rebuild();
   if(saveOn&&!fromStore)await saveFiles([...audio,...imgs]);
 }
 function rebuild(){
+  renderLocalFolders();
   episodes=[...groups.values()].map(g=>{
-    g.tracks.sort((a,b)=>(a.no??1e9)-(b.no??1e9)||a.file.name.localeCompare(b.file.name,'de',{numeric:true}));
-    const p=parseLabel(g.label),e=edits[g.key]||{};
-    return{key:g.key,n:e.n??p.n,t:e.t??p.t,k:e.k||'',tracks:g.tracks,g};
-  });
+    const tracks=g.tracks.filter(t=>t.drive||!localOut(t.file));
+    if(!tracks.length)return null;
+    const label=tracks.some(t=>t.drive||t.label===g.label)?g.label:tracks[0].label;
+    tracks.sort((a,b)=>(a.no??1e9)-(b.no??1e9)||a.file.name.localeCompare(b.file.name,'de',{numeric:true}));
+    const p=parseLabel(label),e=edits[g.key]||{};
+    return{key:g.key,n:e.n??p.n,t:e.t??p.t,k:e.k||'',tracks,g};
+  }).filter(Boolean);
   for(const ep of episodes){
-    if(!ep.g.cover&&ep.n!=null){
-      const img=images.find(f=>parseInt((f.name.match(/^\s*(\d{1,3})/)||[])[1],10)===ep.n);
-      if(img)ep.g.cover=URL.createObjectURL(img);
+    if(!ep.tracks[0].drive){
+      // Cover aus demselben Ordner zuerst, keine Cover aus abgewählten Ordnern
+      const fit=ep.n==null?[]:images.filter(f=>!localOut(f)&&parseInt((f.name.match(/^\s*(\d{1,3})/)||[])[1],10)===ep.n);
+      const img=fit.find(f=>fileDir(f)===fileDir(ep.tracks[0].file))||fit[0]||null;
+      if(img!==(ep.g.img||null)){
+        if(ep.g.cover)URL.revokeObjectURL(ep.g.cover);
+        ep.g.img=img;ep.g.cover=img?URL.createObjectURL(img):null;
+      }
     }
     ep.cover=ep.g.cover;
   }
@@ -1254,9 +1277,9 @@ function rebuild(){
   homeStatus();
   LOAD.ep=episodes.length;renderLoad();
   const withCover=episodes.filter(e=>e.cover).length;
-  $('#loadStatus').textContent=episodes.length?`${episodes.length} Folgen erkannt, ${withCover} mit Cover.`:'Keine Audiodateien gefunden.';
+  $('#loadStatus').textContent=episodes.length?`${episodes.length} Folgen erkannt, ${withCover} mit Cover.`:groups.size?'Alle Ordner sind abgewählt. Wähle mindestens einen aus.':'Keine Audiodateien gefunden.';
   $('#listBox').hidden=!episodes.length;
-  $('#clearBtn').hidden=!episodes.length;
+  $('#clearBtn').hidden=!groups.size;
   updateStart();
   $('#epList').innerHTML=episodes.map((e,i)=>`<div class="ep">
     ${e.cover?`<img src="${e.cover}" alt="">`:'<div class="noc"></div>'}
@@ -1265,6 +1288,20 @@ function rebuild(){
     <input class="kw" aria-label="Stichworte zum Cover" placeholder="Stichworte zum Cover (optional)" data-i="${i}" data-f="k" value="${esc(e.k)}">
     <small>${e.tracks.length} ${e.tracks.length===1?'Datei':'Dateien'}${e.cover?'':' · kein Cover'}</small></div>`).join('');
 }
+/* Ordner der Gerätefolgen zum An- und Abwählen */
+function renderLocalFolders(){
+  const count=new Map();
+  for(const g of groups.values())for(const t of g.tracks)if(!t.drive){const d=fileDir(t.file)||NO_DIR;count.set(d,(count.get(d)||0)+1)}
+  const names=[...count.keys()].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
+  const show=names.length>1||names.some(n=>localExcl.includes(n));
+  $('#localFolders').innerHTML=show?`<div class="lbl" style="margin:8px 0 6px">Diese Ordner spielen mit:</div><div class="chk">${names.map(n=>`<label><input type="checkbox" data-lf="${esc(n)}"${localExcl.includes(n)?'':' checked'}> ${esc(n)} <span class="muted">(${count.get(n)})</span></label>`).join('')}</div><p class="muted" style="margin:6px 0 0">Gleiche Nummern aus mehreren Ordnern zählen als dieselbe Folge.</p>`:'';
+}
+$('#localFolders').addEventListener('change',e=>{
+  const n=e.target.dataset.lf;if(n==null)return;
+  localExcl=localExcl.filter(x=>x!==n);if(!e.target.checked)localExcl.push(n);
+  store.set('hsd_lexcl',localExcl);rebuild();
+  [...document.querySelectorAll('[data-lf]')].find(x=>x.dataset.lf===n)?.focus();
+});
 /* Folgen, die in der Sammlung noch fehlen */
 const MISSING=[102,123,124,125,127,129,133,134,137,143,144,196,210];
 function renderMissing(){
@@ -2505,7 +2542,7 @@ if(saveOn){
   homeStatus('Lade gespeicherte Folgen …');
   DB.all().then(recs=>{
     if(!recs||!recs.length){$('#loadStatus').textContent='Noch keine Folgen gespeichert.';homeStatus();showUsage();return}
-    const files=recs.map(r=>r.blob instanceof File?r.blob:new File([r.blob],r.name,{type:r.type}));
+    const files=recs.map(r=>{const f=r.blob instanceof File?r.blob:new File([r.blob],r.name,{type:r.type});storedDir.set(f,r.dir||'');return f});
     loadFiles(files,true).then(showUsage);
   }).catch(()=>{$('#loadStatus').textContent='Gespeicherte Folgen konnten nicht geladen werden.';homeStatus()});
 }
